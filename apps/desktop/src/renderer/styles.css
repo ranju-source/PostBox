@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+/* Remote desktops and virtual machines report that they cannot hover, though they can. */
+@custom-variant hover (&:hover);
 
 :root {
   color-scheme: light;

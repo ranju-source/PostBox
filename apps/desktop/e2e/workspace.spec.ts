@@ -65,6 +65,15 @@ test('follows the application menu', async ({ postbox }) => {
   await expect(tabs).toHaveCount(2);
   await choose('Close Request');
   await expect(tabs).toHaveCount(1);
+  await choose('New Collection');
+  await postbox.enterName('From the menu');
+  await expect(postbox.row('From the menu')).toBeVisible();
+  await choose('Save Request');
+  await expect(postbox.page.getByRole('dialog', { name: 'Save the request' })).toBeVisible();
+  await postbox.page.keyboard.press('Escape');
+  await choose('Variables…');
+  await expect(postbox.page.getByRole('dialog', { name: 'Variables' })).toBeVisible();
+  await postbox.page.keyboard.press('Escape');
   await choose('Settings…');
   await expect(postbox.page.getByRole('dialog', { name: 'Settings' })).toBeVisible();
 });

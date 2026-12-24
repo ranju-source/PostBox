@@ -79,7 +79,7 @@ function VariableWarning({ request }: { request: RequestDefinition }) {
         {rest > 0 && ` and ${rest} more`}. {problems.length === 1 ? 'It is' : 'They are'} sent as typed.
       </p>
       <Button variant="ghost" size="xs" onClick={() => manage()}>
-        <Braces /> Variables
+        <Braces /> Edit variables
       </Button>
     </div>
   );

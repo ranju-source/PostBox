@@ -58,6 +58,7 @@ test('reopens a request and its answer from the history', async ({ launch, serve
   const second = await launch();
   await second.pastGate('unlock');
   const { page } = second;
+  await second.showHistory();
   await page.getByLabel('Search history').fill('from=hist');
   await page.getByRole('navigation', { name: 'History' }).getByRole('button', { name: /json/ }).first().click();
   await expect(second.url).toHaveValue(`${server.url}/json?from=history`);

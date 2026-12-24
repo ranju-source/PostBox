@@ -89,6 +89,90 @@ export class Postbox {
     }, paths);
   }
 
+  row(name: string): Locator {
+    return this.page.getByRole('treeitem', { name, exact: true });
+  }
+
+  /** The names in the sidebar from top to bottom, each with its level in front. */
+  async tree(): Promise<string[]> {
+    const rows = await this.page.getByRole('treeitem').all();
+    return Promise.all(
+      rows.map(async (row) => `${await row.getAttribute('aria-level')} ${await row.getAttribute('aria-label')}`),
+    );
+  }
+
+  /** Types into the name field that has just opened. */
+  async enterName(name: string): Promise<void> {
+    const field = this.page.locator('input[data-inline-name]');
+    await expect(field).toBeFocused();
+    await field.fill(name);
+    await field.press('Enter');
+    await expect(field).toBeHidden();
+  }
+
+  async addCollection(name: string): Promise<void> {
+    await this.page.getByRole('button', { name: 'New collection' }).click();
+    await this.enterName(name);
+  }
+
+  async addFolder(parent: string, name: string): Promise<void> {
+    await this.fromMenu(parent, 'Add folder');
+    await this.enterName(name);
+  }
+
+  async addRequest(parent: string, name: string, url?: string): Promise<void> {
+    await this.fromMenu(parent, 'Add request');
+    await this.enterName(name);
+    if (url === undefined) return;
+    await this.url.fill(url);
+    await this.save();
+  }
+
+  async fromMenu(row: string, action: string): Promise<void> {
+    await this.row(row).click({ button: 'right' });
+    await this.page.getByRole('menuitem', { name: action }).click();
+  }
+
+  async save(): Promise<void> {
+    await this.page.getByRole('button', { name: 'Save', exact: true }).click();
+  }
+
+  /** Opens the variables window at the globals, an environment or a collection. */
+  async openVariables(place: string): Promise<Locator> {
+    const window = this.page.getByRole('dialog', { name: 'Variables' });
+    if (!(await window.isVisible())) await this.page.getByRole('button', { name: 'Variables', exact: true }).click();
+    await window.getByRole('button', { name: new RegExp(`^${place}( In use)?$`) }).click();
+    await expect(window.getByRole('region', { name: `Variables of ${place}` })).toBeVisible();
+    return window;
+  }
+
+  async addEnvironment(name: string, variables: Record<string, string>): Promise<void> {
+    const window = this.page.getByRole('dialog', { name: 'Variables' });
+    if (!(await window.isVisible())) await this.page.getByRole('button', { name: 'Variables', exact: true }).click();
+    await window.getByRole('button', { name: 'New environment' }).click();
+    await this.enterName(name);
+    await this.setVariables(variables);
+    await this.page.keyboard.press('Escape');
+    await expect(window).toBeHidden();
+  }
+
+  /** Fills the empty table of the open variables window. */
+  async setVariables(variables: Record<string, string>): Promise<void> {
+    for (const [index, [name, value]] of Object.entries(variables).entries()) {
+      await this.page.getByLabel(`Variable ${index + 1} name`).fill(name);
+      await this.page.getByLabel(`Variable ${index + 1} initial value`, { exact: true }).fill(value);
+    }
+  }
+
+  async useEnvironment(name: string): Promise<void> {
+    await this.page.getByRole('button', { name: /^Environment:/ }).click();
+    await this.page.getByRole('menuitem', { name, exact: true }).click();
+  }
+
+  async showHistory(): Promise<void> {
+    await this.page.getByRole('radio', { name: 'History' }).click();
+  }
+
   async quit(): Promise<void> {
     const closed = this.app.waitForEvent('close');
     await this.app.evaluate(({ app }) => app.quit()).catch(() => undefined);
