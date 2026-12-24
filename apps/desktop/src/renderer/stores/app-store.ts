@@ -3,7 +3,7 @@ import { create } from 'zustand';
 import type { AppInfo, VaultStatus } from '../../shared/ipc.ts';
 import { run } from '@/lib/notify';
 
-export type OpenDialog = 'settings' | 'cookies' | null;
+export type OpenDialog = 'settings' | 'cookies' | 'variables' | null;
 
 interface AppState {
   info: AppInfo | undefined;

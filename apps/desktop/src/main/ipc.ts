@@ -34,7 +34,7 @@ export function registerIpc(host: IpcHost): void {
 }
 
 function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
-  const { vault, tabs, history, cookies, responses } = services;
+  const { vault, tabs, history, cookies, responses, collections, environments, variables } = services;
   return {
     app: {
       start: async () => {
@@ -83,13 +83,42 @@ function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
       },
     },
     tabs: {
-      list: () => tabs.list(),
-      save: ({ id, request }) => tabs.save(id, request),
+      list: () => services.listTabs(),
+      save: (tab) => services.saveTab(tab),
       arrange: ({ ids, activeId }) => tabs.arrange(ids, activeId),
       remove: (id) => tabs.remove(id),
     },
+    collections: {
+      list: () => collections.list(),
+      create: (name) => collections.create(name),
+      rename: ({ id, name }) => collections.rename(id, name),
+      duplicate: (id) => collections.duplicate(id),
+      move: ({ id, index }) => collections.move(id, index),
+      remove: (id) => collections.remove(id),
+    },
+    items: {
+      createFolder: ({ place, name }) => collections.createFolder(place, name),
+      createRequest: ({ place, name, request }) => collections.createRequest(place, name, request),
+      rename: ({ id, name }) => collections.renameItem(id, name),
+      duplicate: (id) => collections.duplicateItem(id),
+      move: ({ id, place, index }) => collections.moveItem(id, place, index),
+      remove: (id) => collections.removeItem(id),
+      open: (id) => services.openItem(id),
+      save: ({ id, request }) => collections.saveRequest(id, request),
+    },
+    environments: {
+      list: () => environments.list(),
+      create: (name) => environments.create(name),
+      rename: ({ id, name }) => environments.rename(id, name),
+      duplicate: (id) => environments.duplicate(id),
+      remove: (id) => environments.remove(id),
+    },
+    variables: {
+      list: () => variables.all(),
+      save: ({ owner, variables: list }) => variables.save(owner, list),
+    },
     requests: {
-      send: ({ sendId, request }) => services.send(sendId, request),
+      send: (input) => services.send(input),
       cancel: (sendId) => services.cancel(sendId),
     },
     responses: {

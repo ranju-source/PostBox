@@ -13,14 +13,15 @@ beforeEach(() => {
 afterEach(() => vi.restoreAllMocks());
 
 const send = contract.requests.send;
+const valid = { sendId: 'a', itemId: null, environmentId: null, request: createRequest() };
 
 describe('IPC validation', () => {
   it('runs a valid call from the app window', async () => {
-    const handler = vi.fn(() => undefined);
-    const input = { id: 'tab-1', request: createRequest() };
+    const handler = vi.fn(() => ({ changed: false }));
+    const input = { id: 'tab-1', itemId: null, request: createRequest() };
     expect(await handleCall('tabs:save', contract.tabs.save, handler, input, true)).toEqual({
       ok: true,
-      value: undefined,
+      value: { changed: false },
     });
     expect(handler).toHaveBeenCalledWith(input);
   });
@@ -33,10 +34,10 @@ describe('IPC validation', () => {
   });
 
   it.each([
-    ['a missing field', { sendId: 'a' }],
-    ['an unknown field', { sendId: 'a', request: createRequest(), admin: true }],
-    ['a wrong type', { sendId: 7, request: createRequest() }],
-    ['an unknown body mode', { sendId: 'a', request: { ...createRequest(), body: { mode: 'script' } } }],
+    ['a missing field', { ...valid, itemId: undefined }],
+    ['an unknown field', { ...valid, admin: true }],
+    ['a wrong type', { ...valid, sendId: 7 }],
+    ['an unknown body mode', { ...valid, request: { ...createRequest(), body: { mode: 'script' } } }],
     ['no message at all', undefined],
   ])('refuses %s', async (_case, input) => {
     const handler = vi.fn();

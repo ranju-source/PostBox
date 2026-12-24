@@ -1,6 +1,6 @@
 import {
   formatBytes,
-  formatJson,
+  formatJsonTemplate,
   formatXml,
   isSensitiveField,
   RAW_LANGUAGES,
@@ -20,6 +20,7 @@ import { Button } from '@/components/ui/button';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { run } from '@/lib/notify';
 import { cn } from '@/lib/utils';
+import { useVariablesHere } from '@/lib/variables';
 import { useTabs, type Tab } from '@/stores/tabs-store';
 import { KeyValueTable } from './key-value-table.tsx';
 
@@ -79,7 +80,7 @@ function RawTools({
   onChange: (body: RequestBody) => void;
 }) {
   const beautify = () => {
-    const text = body.language === 'xml' ? formatXml(body.text) : formatJson(body.text);
+    const text = body.language === 'xml' ? formatXml(body.text) : formatJsonTemplate(body.text);
     if (text === undefined) toast.error('This is not valid JSON, so it cannot be formatted.');
     else onChange({ ...body, text });
   };
@@ -111,6 +112,7 @@ function RawTools({
 }
 
 function BodyContent({ body, onChange }: { body: RequestBody; onChange: (body: RequestBody) => void }) {
+  const variables = useVariablesHere();
   switch (body.mode) {
     case 'none':
       return <p className="text-muted-foreground m-auto p-6 text-xs">This request has no body.</p>;
@@ -118,6 +120,7 @@ function BodyContent({ body, onChange }: { body: RequestBody; onChange: (body: R
       return (
         <CodeEditor
           label="Request body"
+          variables={variables}
           value={body.text}
           language={body.language === 'text' ? 'plaintext' : body.language}
           onChange={(text) => onChange({ ...body, text })}
@@ -129,6 +132,7 @@ function BodyContent({ body, onChange }: { body: RequestBody; onChange: (body: R
           <EditorColumn title="Query">
             <CodeEditor
               label="GraphQL query"
+              variables={variables}
               value={body.query}
               language="graphql"
               onChange={(query) => onChange({ ...body, query })}
@@ -137,6 +141,7 @@ function BodyContent({ body, onChange }: { body: RequestBody; onChange: (body: R
           <EditorColumn title="Variables (JSON)">
             <CodeEditor
               label="GraphQL variables"
+              variables={variables}
               value={body.variables}
               language="json"
               onChange={(variables) => onChange({ ...body, variables })}

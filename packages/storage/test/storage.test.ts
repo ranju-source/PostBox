@@ -37,8 +37,8 @@ const SECRET_TEXTS = ['urlpass99', 'querykey99', 'headertoken99', 'formpass99', 
 
 /** The same request, where every row may have a new id. */
 function secretRequestLike(): unknown {
-  return JSON.parse(JSON.stringify(secretRequest()), (key, value: unknown) =>
-    key === 'id' ? expect.any(String) : value,
+  return JSON.parse(JSON.stringify(secretRequest()), (key, value: unknown): unknown =>
+    key === 'id' ? (expect.any(String) as unknown) : value,
   );
 }
 

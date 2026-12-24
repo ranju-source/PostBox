@@ -1,10 +1,16 @@
 import {
   appSettingsSchema,
+  collectionSummarySchema,
   cookieSchema,
   executionErrorSchema,
   fileRefSchema,
+  itemSummarySchema,
+  nameSchema,
+  placeSchema,
   requestDefinitionSchema,
   timingsSchema,
+  variableOwnerSchema,
+  variableSchema,
 } from '@postbox/core';
 import { z } from 'zod';
 import type { CHANNELS, MenuCommand } from './channels.ts';
@@ -33,9 +39,13 @@ export type AppInfo = z.infer<typeof appInfoSchema>;
 
 const tabSchema = z.object({
   id,
+  /** The saved request that this tab edits. Null for one that is not in a collection. */
+  itemId: id.nullable(),
   request: requestDefinitionSchema,
   isActive: z.boolean(),
   incomplete: z.boolean(),
+  /** True when the tab differs from its saved request. */
+  changed: z.boolean(),
 });
 export type SavedTab = z.infer<typeof tabSchema>;
 
@@ -110,6 +120,12 @@ const cookieKeySchema = cookieSchema.pick({ domain: true, path: true, name: true
 const cookieSummarySchema = cookieSchema.omit({ value: true }).extend({ hasValue: z.boolean() });
 export type CookieSummary = z.infer<typeof cookieSummarySchema>;
 
+const environmentSchema = z.object({ id, name: z.string() });
+export type Environment = z.infer<typeof environmentSchema>;
+
+const newName = z.strictObject({ id, name: nameSchema });
+const position = z.number().int().min(0).max(1_000_000);
+
 const passphrase = z.string().min(8).max(1000);
 
 /** One entry per channel. The main process checks both directions on every call. */
@@ -135,16 +151,69 @@ export const contract = {
   },
   tabs: {
     list: { input: nothing, output: z.array(tabSchema) },
-    save: { input: z.strictObject({ id, request: requestDefinitionSchema }), output: nothing },
+    save: {
+      input: z.strictObject({ id, itemId: id.nullable(), request: requestDefinitionSchema }),
+      output: z.object({ changed: z.boolean() }),
+    },
     arrange: {
       input: z.strictObject({ ids: z.array(id).max(1000), activeId: id.nullable() }),
       output: nothing,
     },
     remove: { input: id, output: nothing },
   },
+  collections: {
+    list: {
+      input: nothing,
+      output: z.object({ collections: z.array(collectionSummarySchema), items: z.array(itemSummarySchema) }),
+    },
+    create: { input: nameSchema, output: id },
+    rename: { input: newName, output: nothing },
+    duplicate: { input: id, output: id },
+    move: { input: z.strictObject({ id, index: position }), output: nothing },
+    remove: { input: id, output: nothing },
+  },
+  items: {
+    createFolder: { input: z.strictObject({ place: placeSchema, name: nameSchema }), output: id },
+    createRequest: {
+      input: z.strictObject({ place: placeSchema, name: nameSchema, request: requestDefinitionSchema }),
+      output: id,
+    },
+    rename: { input: newName, output: nothing },
+    duplicate: { input: id, output: id },
+    /** `index` counts the other items at the new place. */
+    move: { input: z.strictObject({ id, place: placeSchema, index: position }), output: nothing },
+    remove: { input: id, output: nothing },
+    /** Puts a copy of the request in a new tab that saves back to it. */
+    open: { input: id, output: tabSchema },
+    save: { input: z.strictObject({ id, request: requestDefinitionSchema }), output: nothing },
+  },
+  environments: {
+    list: { input: nothing, output: z.array(environmentSchema) },
+    create: { input: nameSchema, output: id },
+    rename: { input: newName, output: nothing },
+    duplicate: { input: id, output: id },
+    remove: { input: id, output: nothing },
+  },
+  variables: {
+    /** Secret values are references, which only the main process can read. */
+    list: {
+      input: nothing,
+      output: z.array(z.object({ owner: variableOwnerSchema, variables: z.array(variableSchema) })),
+    },
+    save: {
+      input: z.strictObject({ owner: variableOwnerSchema, variables: z.array(variableSchema).max(10_000) }),
+      output: nothing,
+    },
+  },
   requests: {
     send: {
-      input: z.strictObject({ sendId: id, request: requestDefinitionSchema }),
+      input: z.strictObject({
+        sendId: id,
+        request: requestDefinitionSchema,
+        /** Its collection's variables apply. */
+        itemId: id.nullable(),
+        environmentId: id.nullable(),
+      }),
       output: z.object({ response: responseViewSchema, console: consoleEntrySchema }),
     },
     cancel: { input: id, output: nothing },

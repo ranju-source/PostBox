@@ -15,6 +15,8 @@ import 'monaco-editor/languages/definitions/graphql/register.js';
 import 'monaco-editor/languages/definitions/html/register.js';
 import 'monaco-editor/languages/definitions/javascript/register.js';
 import 'monaco-editor/languages/definitions/xml/register.js';
+// Monaco loads this one late, and editors made after that fail to start some of its features.
+import 'monaco-editor/languages/features/json/jsonMode.js';
 import { jsonDefaults } from 'monaco-editor/languages/features/json/register.js';
 import * as monaco from 'monaco-editor/editor/editor.api.js';
 import EditorWorker from 'monaco-editor/editor/editor.worker.js?worker';
@@ -38,6 +40,10 @@ monaco.editor.defineTheme('postbox-light', {
     'editor.selectionBackground': '#c3e4dd',
     'editorWidget.background': '#ffffff',
     'editorWidget.border': '#d5dedb',
+    'editorSuggestWidget.selectedBackground': '#dcece8',
+    'editorSuggestWidget.selectedForeground': '#16211f',
+    'editorSuggestWidget.highlightForeground': '#0b7568',
+    'editorSuggestWidget.focusHighlightForeground': '#0b7568',
     focusBorder: '#2b9184',
   },
 });
@@ -52,6 +58,10 @@ monaco.editor.defineTheme('postbox-dark', {
     'editor.selectionBackground': '#24544f',
     'editorWidget.background': '#212b2e',
     'editorWidget.border': '#364345',
+    'editorSuggestWidget.selectedBackground': '#2c4240',
+    'editorSuggestWidget.selectedForeground': '#e8efee',
+    'editorSuggestWidget.highlightForeground': '#5cc4b4',
+    'editorSuggestWidget.focusHighlightForeground': '#5cc4b4',
     focusBorder: '#5cc4b4',
   },
 });

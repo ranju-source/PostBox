@@ -32,8 +32,11 @@ export function installMenu(send: (command: MenuCommand) => void, isDevelopment:
       label: 'File',
       submenu: [
         { label: 'New Request', accelerator: 'CmdOrCtrl+T', click: () => send('new-request') },
+        { label: 'New Collection', click: () => send('new-collection') },
+        { label: 'Save Request', accelerator: 'CmdOrCtrl+S', click: () => send('save-request') },
         { label: 'Close Request', accelerator: 'CmdOrCtrl+W', click: () => send('close-request') },
         separator,
+        { label: 'Variables…', click: () => send('variables') },
         { label: 'Cookies…', click: () => send('cookies') },
         ...(isMac ? [] : [settings, separator, { role: 'quit' } as const]),
       ],

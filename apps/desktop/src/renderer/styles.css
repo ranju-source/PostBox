@@ -125,6 +125,17 @@
   }
 }
 
+.variable-mark {
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 20%, transparent);
+}
+.variable-mark[data-problem],
+.variable-mark.has-problem {
+  background: color-mix(in oklch, var(--tone-amber) 26%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tone-amber) 45%, transparent);
+}
+
 .scroll-area {
   scrollbar-width: thin;
   scrollbar-color: var(--input) transparent;
