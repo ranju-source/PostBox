@@ -1,0 +1,15 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/core" },
+    { "path": "packages/core/tsconfig.test.json" },
+    { "path": "packages/http-engine" },
+    { "path": "packages/http-engine/tsconfig.test.json" },
+    { "path": "packages/storage" },
+    { "path": "packages/storage/tsconfig.test.json" },
+    { "path": "tools/test-server" },
+    { "path": "apps/desktop/tsconfig.node.json" },
+    { "path": "apps/desktop/tsconfig.web.json" },
+    { "path": "apps/desktop/tsconfig.test.json" }
+  ]
+}
