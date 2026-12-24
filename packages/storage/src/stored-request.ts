@@ -26,7 +26,7 @@ export const storedRequestSchema = z.object({
   sealed: secretRefSchema.optional(),
   /** Every secret this record owns, so that they can be deleted with it. */
   secretIds: z.array(z.string()),
-  /** True when something was left out because there was nowhere safe to save it. */
+  /** True when something was left out because it could no longer be read. */
   incomplete: z.boolean(),
 });
 export type StoredRequest = z.infer<typeof storedRequestSchema>;
@@ -48,16 +48,15 @@ export function storeRequest(
 
   const protect = (value: SecretValue): SecretValue => {
     if (value === '') return value;
-    if (!secrets.canPersist) {
-      incomplete = true;
-      return '';
-    }
     if (isSecretRef(value) && owned.has(value.$secret)) {
       secretIds.push(value.$secret);
       return value;
     }
     const plain = isSecretRef(value) ? secrets.get(value.$secret) : value;
-    if (!plain) return '';
+    if (!plain) {
+      incomplete = true;
+      return '';
+    }
     const id = secrets.put(plain);
     secretIds.push(id);
     return { $secret: id };
@@ -70,13 +69,9 @@ export function storeRequest(
   const blankedBody = blankBody(body);
   let sealed: StoredRequest['sealed'];
   if (blank.hasSecrets || blankedBody !== body) {
-    if (secrets.canPersist) {
-      const id = secrets.put(JSON.stringify({ url: request.url, query: request.query, body }));
-      secretIds.push(id);
-      sealed = { $secret: id };
-    } else {
-      incomplete = true;
-    }
+    const id = secrets.put(JSON.stringify({ url: request.url, query: request.query, body }));
+    secretIds.push(id);
+    sealed = { $secret: id };
   }
 
   const stored: StoredRequest = {
@@ -104,13 +99,24 @@ export function loadRequest(
   stored: StoredRequest,
   secrets: SecretStore,
 ): { request: RequestDefinition; incomplete: boolean } {
-  if (!stored.sealed) return { request: stored.request, incomplete: stored.incomplete };
-  const text = secrets.get(stored.sealed.$secret);
-  if (text === undefined) return { request: stored.request, incomplete: true };
-  return {
-    request: { ...stored.request, ...sealedSchema.parse(JSON.parse(text)) },
-    incomplete: stored.incomplete,
+  let { request, incomplete } = stored;
+  if (stored.sealed) {
+    const text = secrets.get(stored.sealed.$secret);
+    if (text === undefined) incomplete = true;
+    else request = { ...request, ...sealedSchema.parse(JSON.parse(text)) };
+  }
+  const dropLost = <T extends KeyValue>(row: T): T => {
+    if (!isSecretRef(row.value) || secrets.get(row.value.$secret) !== undefined) return row;
+    incomplete = true;
+    return { ...row, value: '' };
   };
+  request = {
+    ...request,
+    pathVariables: request.pathVariables.map(dropLost),
+    headers: request.headers.map(dropLost),
+    body: protectBodyRows(request.body, dropLost),
+  };
+  return { request, incomplete };
 }
 
 export class MissingSecretError extends Error {

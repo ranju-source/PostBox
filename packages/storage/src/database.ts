@@ -2,11 +2,12 @@ import { chmodSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import path from 'node:path';
 import Database from 'better-sqlite3';
 import foundation from './migrations/001_foundation.sql?raw';
+import collections from './migrations/002_collections.sql?raw';
 
 export type Db = Database.Database;
 
 /** Applied in order. The position in this list is the version, so never reorder or remove one. */
-export const MIGRATIONS: readonly string[] = [foundation];
+export const MIGRATIONS: readonly string[] = [foundation, collections];
 
 export class NewerDatabaseError extends Error {
   override name = 'NewerDatabaseError';

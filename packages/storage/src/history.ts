@@ -6,7 +6,6 @@ import {
   type ExecutionError,
   type HeaderPair,
   type RequestDefinition,
-  type ResolvedRequest,
   type Timings,
 } from '@postbox/core';
 import { z } from 'zod';
@@ -44,6 +43,8 @@ export interface HistorySummary {
 }
 
 export interface HistoryDetail extends HistorySummary {
+  /** The saved request it was sent from, while that exists. */
+  itemId: string | null;
   request: RequestDefinition;
   incomplete: boolean;
   timings: Timings;
@@ -55,7 +56,9 @@ export interface HistoryDetail extends HistorySummary {
 }
 
 export interface NewHistoryEntry {
-  request: ResolvedRequest;
+  /** As it was typed, with its `{{variables}}`. */
+  request: RequestDefinition;
+  itemId: string | null;
   sentAt: number;
   /** The caller masks this and the headers before they get here. */
   maskedUrl: string;
@@ -69,6 +72,7 @@ export interface NewHistoryEntry {
 
 interface Row {
   id: string;
+  item_id: string | null;
   sent_at: number;
   method: string;
   url: string;
@@ -109,12 +113,13 @@ export class HistoryStore {
     this.#db.transaction(() => {
       this.#db
         .prepare(
-          `INSERT INTO history (id, sent_at, method, url, request_json, status, duration_ms, timings_json,
+          `INSERT INTO history (id, item_id, sent_at, method, url, request_json, status, duration_ms, timings_json,
              size_bytes, response_headers_json, response_body_enc, body_state, error_json)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+           VALUES (?, (SELECT id FROM items WHERE id = ?), ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         )
         .run(
           id,
+          entry.itemId,
           entry.sentAt,
           entry.request.method,
           entry.maskedUrl,
@@ -166,6 +171,7 @@ export class HistoryStore {
     }
     return {
       ...toSummary(row),
+      itemId: row.item_id,
       ...loadRequest(storedRequestSchema.parse(JSON.parse(row.request_json)), this.#secrets),
       timings: timingsSchema.parse(JSON.parse(row.timings_json)),
       sizeBytes: row.size_bytes,

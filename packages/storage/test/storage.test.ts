@@ -1,6 +1,5 @@
 import { randomBytes } from 'node:crypto';
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import {
   createKeyValue,
@@ -11,79 +10,17 @@ import {
   type ResolvedRequest,
 } from '@postbox/core';
 import Database from 'better-sqlite3';
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  CookieStore,
   FileGrantStore,
-  HistoryStore,
   MIGRATIONS,
   NewerDatabaseError,
   openDatabase,
   resolveRequest,
-  SecretStore,
   SettingsStore,
-  TabStore,
-  Vault,
-  type Db,
-  type KeyProvider,
   type NewHistoryEntry,
 } from '../src/index.ts';
-
-let dir: string;
-let file: string;
-const opened: Db[] = [];
-
-beforeEach(() => {
-  dir = mkdtempSync(path.join(tmpdir(), 'postbox-storage-'));
-  file = path.join(dir, 'postbox.sqlite');
-});
-afterEach(() => {
-  for (const db of opened.splice(0)) db.close();
-  rmSync(dir, { recursive: true, force: true });
-});
-
-function open(migrations?: readonly string[]): Db {
-  const db = openDatabase(file, migrations);
-  opened.push(db);
-  return db;
-}
-
-/** Stands in for the system key store. */
-function provider(secure = true): KeyProvider & { broken: boolean } {
-  return {
-    broken: false,
-    isSecure: () => Promise.resolve(secure),
-    wrap: (key) => Promise.resolve(Buffer.concat([Buffer.from('wrapped:'), key.toReversed()])),
-    unwrap(wrapped) {
-      if (this.broken) return Promise.reject(new Error('denied'));
-      return Promise.resolve(Buffer.from(wrapped.subarray(8)).toReversed() as Buffer);
-    },
-  };
-}
-
-async function stores(keyProvider: KeyProvider = provider()) {
-  const db = open();
-  const vault = new Vault(db, keyProvider);
-  await vault.open();
-  const secrets = new SecretStore(db, vault);
-  return {
-    db,
-    vault,
-    secrets,
-    tabs: new TabStore(db, secrets),
-    history: new HistoryStore(db, vault, secrets),
-    cookies: new CookieStore(db, vault),
-  };
-}
-
-const countSecrets = (db: Db) => (db.prepare('SELECT COUNT(*) AS n FROM secrets').get() as { n: number }).n;
-
-/** Everything SQLite has written, including the write-ahead log. */
-function filesOnDisk(): string {
-  return readdirSync(dir)
-    .map((name) => readFileSync(path.join(dir, name)).toString('latin1'))
-    .join('');
-}
+import { countSecrets, dir, file, filesOnDisk, open, opened, provider, stores } from './helpers.ts';
 
 const secretRequest = (): ResolvedRequest =>
   createRequest({
@@ -97,6 +34,18 @@ const secretRequest = (): ResolvedRequest =>
     },
   });
 const SECRET_TEXTS = ['urlpass99', 'querykey99', 'headertoken99', 'formpass99', 'bodynote99'];
+
+/** The same request, where every row may have a new id. */
+function secretRequestLike(): unknown {
+  return JSON.parse(JSON.stringify(secretRequest()), (key, value: unknown) =>
+    key === 'id' ? expect.any(String) : value,
+  );
+}
+
+function expectNoSecretsOnDisk(): void {
+  const disk = filesOnDisk();
+  for (const text of [...SECRET_TEXTS, 'responsebody99', 'cookievalue99']) expect(disk, text).not.toContain(text);
+}
 
 describe('migrations', () => {
   it('creates a private database at the current version', () => {
@@ -265,23 +214,44 @@ describe('requests at rest', () => {
     });
   });
 
-  it('leaves secrets and bodies out in session-only mode, and says so', async () => {
-    const { vault, tabs, history, cookies, db } = await stores(provider(false));
+  it('keeps secrets only in memory in session-only mode', async () => {
+    const { vault, secrets, tabs, history, cookies, db } = await stores(provider(false));
     vault.useSessionOnly();
     tabs.save('t1', secretRequest());
     const id = history.add(historyEntry(), 10);
     cookies.put(cookie({ value: 'cookievalue99' }));
-    expect(tabs.list()[0]).toMatchObject({
-      incomplete: true,
-      request: { url: 'https://user:@x.test/orders?api_key=&page=2' },
-    });
+    const saved = tabs.list()[0]!;
+    expect(saved.incomplete).toBe(false);
+    expect(resolveRequest(saved.request, secrets)).toEqual(secretRequestLike());
     expect(history.get(id)).toMatchObject({ bodyState: 'not-protected', body: undefined });
-    const disk = filesOnDisk();
-    for (const text of [...SECRET_TEXTS, 'responsebody99', 'cookievalue99']) {
-      expect(disk, text).not.toContain(text);
-    }
+    expectNoSecretsOnDisk();
     db.close();
-    expect((await stores(provider(false))).vault.status).toBe('session');
+
+    const again = await stores(provider(false));
+    expect(again.vault.status).toBe('session');
+    expect(again.tabs.list()[0]).toMatchObject({
+      incomplete: true,
+      request: {
+        url: 'https://user:@x.test/orders?api_key=&page=2',
+        headers: [{ value: '' }, { value: 'text/plain' }],
+      },
+    });
+  });
+
+  it('saves what was kept in memory once a passphrase is set', async () => {
+    const { vault, secrets, tabs, db } = await stores(provider(false));
+    vault.useSessionOnly();
+    tabs.save('t1', secretRequest());
+    await vault.setPassphrase('correct horse');
+    secrets.persistSession();
+    expectNoSecretsOnDisk();
+    db.close();
+
+    const again = await stores(provider(false));
+    await again.vault.unlock('correct horse');
+    const saved = again.tabs.list()[0]!;
+    expect(saved.incomplete).toBe(false);
+    expect(resolveRequest(saved.request, again.secrets)).toEqual(secretRequestLike());
   });
 });
 
@@ -376,6 +346,7 @@ it('remembers which files the user picked', () => {
 function historyEntry(overrides: Partial<NewHistoryEntry> = {}): NewHistoryEntry {
   return {
     request: secretRequest(),
+    itemId: null,
     sentAt: 1000,
     maskedUrl: 'https://x.test/orders',
     status: 200,

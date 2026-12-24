@@ -3,6 +3,7 @@ import {
   blankUrlSecrets,
   buildUrl,
   createKeyValue,
+  MASK,
   maskUrl,
   syncPathVariables,
   syncQueryFromUrl,
@@ -124,5 +125,22 @@ describe('hiding secrets in addresses', () => {
       url: 'http://localhost:3000/a?b=1',
       hasSecrets: false,
     });
+  });
+});
+
+describe('variables in the address', () => {
+  it('keeps names readable in both directions', () => {
+    const url = 'https://{{host}}/a?q={{ my.name }}&x=1';
+    const rows = syncQueryFromUrl(url, []);
+    expect(rows.map((row) => row.value)).toEqual(['{{ my.name }}', '1']);
+    const edited = [{ ...rows[0]!, value: '{{other}} &' }, rows[1]!];
+    expect(syncUrlFromQuery(url, edited)).toBe('https://{{host}}/a?q={{other}}%20%26&x=1');
+  });
+
+  it('does not treat the name of a variable as a secret', () => {
+    const url = 'https://me:{{password}}@x.test/?token={{token}}';
+    expect(maskUrl(url)).toBe(url);
+    expect(blankUrlSecrets(url, [])).toEqual({ url, hasSecrets: false });
+    expect(maskUrl('https://x.test/?token=a{{b}}')).toBe(`https://x.test/?token=${MASK}`);
   });
 });

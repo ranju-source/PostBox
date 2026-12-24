@@ -5,6 +5,8 @@
     { "path": "packages/core/tsconfig.test.json" },
     { "path": "packages/http-engine" },
     { "path": "packages/http-engine/tsconfig.test.json" },
+    { "path": "packages/runner" },
+    { "path": "packages/runner/tsconfig.test.json" },
     { "path": "packages/storage" },
     { "path": "packages/storage/tsconfig.test.json" },
     { "path": "tools/test-server" },
