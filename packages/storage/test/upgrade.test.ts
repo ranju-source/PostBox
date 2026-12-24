@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { createRequest } from '@postbox/core';
 import Database from 'better-sqlite3';
 import { expect, it } from 'vitest';
-import { FileGrantStore, MIGRATIONS, resolveRequest, SettingsStore } from '../src/index.ts';
+import { MIGRATIONS, resolveRequest, SettingsStore } from '../src/index.ts';
 import { file, stores } from './helpers.ts';
 
 /** One database per earlier phase, as that version really wrote it. The number is its version. */
@@ -22,7 +22,8 @@ it.each(fixtures)('upgrades a database from $name and keeps everything in it', a
   expect(db.pragma('foreign_key_check')).toEqual([]);
   expect(vault.status).toBe('system');
   expect(new SettingsStore(db).get()).toMatchObject({ theme: 'dark', layout: 'beside', activeEnvironmentId: null });
-  expect(new FileGrantStore(db).has('/example/file.txt')).toBe(true);
+  // Read as stored: the store itself would turn this path into one with a drive letter on Windows.
+  expect(db.prepare('SELECT path FROM file_grants').all()).toEqual([{ path: '/example/file.txt' }]);
   expect(cookies.loadAll()).toMatchObject([{ name: 'a', value: 'example-cookie' }]);
 
   const sent = {
