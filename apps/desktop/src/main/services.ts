@@ -2,10 +2,19 @@ import { randomUUID } from 'node:crypto';
 import { mkdirSync, rmSync } from 'node:fs';
 import { stat, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import type { FileRef, RequestDefinition, ResolvedRequest } from '@postbox/core';
-import { HttpEngine, PersistentCookieJar, ResponseBody, type EngineResult } from '@postbox/http-engine';
 import {
+  isSameRequest,
+  type FileRef,
+  type RequestDefinition,
+  type ResolvedRequest,
+  type VariableSource,
+} from '@postbox/core';
+import { HttpEngine, PersistentCookieJar, ResponseBody, type EngineResult } from '@postbox/http-engine';
+import { run } from '@postbox/runner';
+import {
+  CollectionStore,
   CookieStore,
+  EnvironmentStore,
   FileGrantStore,
   HistoryStore,
   MAX_STORED_BODY_BYTES,
@@ -15,14 +24,16 @@ import {
   SecretStore,
   SettingsStore,
   TabStore,
+  VariableStore,
   Vault,
   type Db,
   type KeyProvider,
   type NewHistoryEntry,
+  type TabRecord,
 } from '@postbox/storage';
 import type { ConsoleEntry, ResponseView, SavedTab } from '../shared/ipc.ts';
 import { logError } from './log.ts';
-import { maskExecution, presentConsole, presentHistory, presentResponse } from './present.ts';
+import { maskError, maskExecution, presentConsole, presentHistory, presentResponse } from './present.ts';
 import { contentTypeOf, ResponseRegistry } from './responses.ts';
 
 export interface ServicesOptions {
@@ -30,11 +41,21 @@ export interface ServicesOptions {
   keyProvider: KeyProvider;
 }
 
+export interface SendOptions {
+  sendId: string;
+  request: RequestDefinition;
+  itemId: string | null;
+  environmentId: string | null;
+}
+
 /** Everything behind the IPC handlers. It knows nothing about Electron, so tests can run it in Node. */
 export class Services {
   readonly db: Db;
   readonly vault: Vault;
   readonly secrets: SecretStore;
+  readonly variables: VariableStore;
+  readonly environments: EnvironmentStore;
+  readonly collections: CollectionStore;
   readonly tabs: TabStore;
   readonly history: HistoryStore;
   readonly settings: SettingsStore;
@@ -51,6 +72,9 @@ export class Services {
     this.#emptyTempFolder();
     this.vault = new Vault(this.db, keyProvider);
     this.secrets = new SecretStore(this.db, this.vault);
+    this.variables = new VariableStore(this.db, this.secrets);
+    this.environments = new EnvironmentStore(this.db, this.variables);
+    this.collections = new CollectionStore(this.db, this.secrets, this.variables);
     this.tabs = new TabStore(this.db, this.secrets);
     this.history = new HistoryStore(this.db, this.vault, this.secrets);
     this.settings = new SettingsStore(this.db);
@@ -67,8 +91,10 @@ export class Services {
     const before = this.cookies.list();
     await open();
     this.cookies.reload();
-    // Cookies received while nothing could be saved are kept from now on.
-    if (this.vault.canPersist) for (const cookie of before) this.cookies.put(cookie);
+    if (!this.vault.canPersist) return;
+    // What was entered or received while nothing could be saved is kept from now on.
+    this.secrets.persistSession();
+    for (const cookie of before) this.cookies.put(cookie);
   }
 
   async acceptFiles(paths: readonly string[]): Promise<FileRef[]> {
@@ -82,23 +108,44 @@ export class Services {
     return accepted;
   }
 
-  async send(
-    sendId: string,
-    definition: RequestDefinition,
-  ): Promise<{ response: ResponseView; console: ConsoleEntry }> {
+  listTabs(): SavedTab[] {
+    return this.tabs.list().map((tab) => this.#withChanged(tab));
+  }
+
+  saveTab({ id, itemId, request }: { id: string; itemId: string | null; request: RequestDefinition }): {
+    changed: boolean;
+  } {
+    this.tabs.save(id, request, itemId);
+    return { changed: this.#isChanged(itemId, request) };
+  }
+
+  openItem(itemId: string): SavedTab {
+    const saved = this.collections.getRequest(itemId);
+    if (!saved) throw new Error('This request no longer exists.');
+    const tab = this.#newTab(saved.request, itemId);
+    return { ...tab, incomplete: tab.incomplete || saved.incomplete };
+  }
+
+  async send({ sendId, request: definition, itemId, environmentId }: SendOptions): Promise<{
+    response: ResponseView;
+    console: ConsoleEntry;
+  }> {
     const controller = new AbortController();
     this.#sending.set(sendId, controller);
     const sentAt = Date.now();
+    const sources = this.#variableSources(itemId, environmentId);
+    let typed: ResolvedRequest;
     let request: ResolvedRequest;
     let result: EngineResult;
     try {
       try {
-        request = resolveRequest(definition, this.secrets);
-        this.#checkFiles(request);
-        result = await this.#engine.execute(request, { signal: controller.signal });
+        typed = resolveRequest(definition, this.secrets);
+        this.#checkFiles(typed);
+        ({ request, result } = await run(typed, { engine: this.#engine, sources, signal: controller.signal }));
       } catch (error) {
         if (!(error instanceof MissingSecretError) && !(error instanceof FileNotAllowedError)) throw error;
-        request = withoutReferences(definition);
+        typed = withoutReferences(definition);
+        request = typed;
         result = failedBeforeSending(error);
       }
     } finally {
@@ -106,7 +153,8 @@ export class Services {
     }
 
     const id = randomUUID();
-    const masked = maskExecution(request, result);
+    const masked = maskExecution(request, result, secretValues(sources));
+    if (result.error) result.error = maskError(result.error, masked.masker);
     this.responses.add(id, {
       body: result.response?.body,
       contentType: contentTypeOf(result.response?.headers ?? []),
@@ -115,7 +163,7 @@ export class Services {
       cookies: result.cookies.map((entry) => entry.cookie),
     });
     try {
-      await this.#remember(request, sentAt, result, masked);
+      await this.#remember(typed, itemId, sentAt, result, masked);
     } catch (error) {
       logError('History could not be saved', error);
     }
@@ -136,10 +184,7 @@ export class Services {
   openHistory(id: string): { tab: SavedTab; response: ResponseView } {
     const detail = this.history.get(id);
     if (!detail) throw new Error('This entry is no longer in the history.');
-    const tabId = randomUUID();
-    // Saving first gives the tab its own copy of the secrets.
-    this.tabs.save(tabId, detail.request);
-    const tab = this.tabs.list().find((candidate) => candidate.id === tabId)!;
+    const tab = this.#newTab(detail.request, detail.itemId);
     const responseId = randomUUID();
     this.responses.add(responseId, {
       body: detail.body && ResponseBody.fromBuffer(detail.body),
@@ -168,6 +213,42 @@ export class Services {
     this.#emptyTempFolder();
   }
 
+  /** Saving first gives the tab its own copy of the secrets. */
+  #newTab(request: RequestDefinition, itemId: string | null): SavedTab {
+    const id = randomUUID();
+    this.tabs.save(id, request, itemId);
+    return this.#withChanged(this.tabs.list().find((tab) => tab.id === id)!);
+  }
+
+  #withChanged(tab: TabRecord): SavedTab {
+    return { ...tab, changed: this.#isChanged(tab.itemId, tab.request) };
+  }
+
+  /** Compared here, because the UI cannot tell whether two saved secrets are equal. */
+  #isChanged(itemId: string | null, request: RequestDefinition): boolean {
+    const saved = itemId === null ? undefined : this.collections.getRequest(itemId);
+    if (!saved) return false;
+    try {
+      return !isSameRequest(resolveRequest(saved.request, this.secrets), resolveRequest(request, this.secrets));
+    } catch (error) {
+      if (error instanceof MissingSecretError) return true;
+      throw error;
+    }
+  }
+
+  #variableSources(itemId: string | null, environmentId: string | null): VariableSource[] {
+    const sources = [this.variables.source({ scope: 'global' }, 'Globals')];
+    const item = itemId === null ? undefined : this.collections.getRequest(itemId);
+    if (item) {
+      sources.push(this.variables.source({ scope: 'collection', id: item.collectionId }, item.collectionName));
+    }
+    const environment = this.environments.list().find(({ id }) => id === environmentId);
+    if (environment) {
+      sources.push(this.variables.source({ scope: 'environment', id: environment.id }, environment.name));
+    }
+    return sources;
+  }
+
   #emptyTempFolder(): void {
     rmSync(this.tempFolder, { recursive: true, force: true });
   }
@@ -184,6 +265,7 @@ export class Services {
 
   async #remember(
     request: ResolvedRequest,
+    itemId: string | null,
     sentAt: number,
     result: EngineResult,
     masked: ReturnType<typeof maskExecution>,
@@ -198,6 +280,7 @@ export class Services {
     this.history.add(
       {
         request,
+        itemId,
         sentAt,
         maskedUrl: masked.url,
         status: result.response?.status,
@@ -210,6 +293,14 @@ export class Services {
       historyLimit,
     );
   }
+}
+
+/** Every value of a secret variable, whether this request used it or not. */
+function secretValues(sources: readonly VariableSource[]): string[] {
+  return sources
+    .flatMap(({ variables }) => variables.filter((variable) => variable.isSecret))
+    .flatMap(({ initial, current }) => [initial, current])
+    .filter((value) => typeof value === 'string');
 }
 
 class FileNotAllowedError extends Error {

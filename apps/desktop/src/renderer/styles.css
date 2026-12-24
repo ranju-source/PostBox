@@ -2,6 +2,8 @@
 @import 'tw-animate-css';
 
 @custom-variant dark (&:is(.dark *));
+/* Remote desktops and virtual machines report that they cannot hover, though they can. */
+@custom-variant hover (&:hover);
 
 :root {
   color-scheme: light;
@@ -123,6 +125,17 @@
   [role='option'] {
     cursor: pointer;
   }
+}
+
+.variable-mark {
+  border-radius: 3px;
+  background: color-mix(in oklch, var(--primary) 20%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--primary) 20%, transparent);
+}
+.variable-mark[data-problem],
+.variable-mark.has-problem {
+  background: color-mix(in oklch, var(--tone-amber) 26%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--tone-amber) 45%, transparent);
 }
 
 .scroll-area {

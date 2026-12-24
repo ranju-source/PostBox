@@ -11,6 +11,7 @@ import {
   maskHeaders,
   maskUrl,
   requestSecretValues,
+  type ExecutionError,
   type HeaderPair,
   type Masker,
   type ResolvedRequest,
@@ -29,9 +30,13 @@ export interface MaskedExecution {
 }
 
 /** Collects every secret that took part in a send, and masks what will be stored or shown. */
-export function maskExecution(request: ResolvedRequest, result: EngineResult | undefined): MaskedExecution {
-  const secrets = requestSecretValues(request);
-  for (const hop of result?.hops ?? []) {
+export function maskExecution(
+  request: ResolvedRequest,
+  result: EngineResult,
+  secretVariables: readonly string[],
+): MaskedExecution {
+  const secrets = [...secretVariables, ...requestSecretValues(request)];
+  for (const hop of result.hops) {
     for (const [name, value] of [...hop.requestHeaders, ...hop.responseHeaders]) {
       if (isSensitiveHeader(name)) secrets.push(...headerSecretValues(name, value));
     }
@@ -40,8 +45,13 @@ export function maskExecution(request: ResolvedRequest, result: EngineResult | u
   return {
     masker,
     url: masker(describeUrl(request)),
-    responseHeaders: maskHeaders(result?.response?.headers ?? [], masker),
+    responseHeaders: maskHeaders(result.response?.headers ?? [], masker),
   };
+}
+
+/** A message can quote the address, which can hold a secret. */
+export function maskError(error: ExecutionError, masker: Masker): ExecutionError {
+  return { ...error, message: masker(error.message), ...(error.hint ? { hint: masker(error.hint) } : {}) };
 }
 
 /** The address with path variables filled in and every secret hidden. */

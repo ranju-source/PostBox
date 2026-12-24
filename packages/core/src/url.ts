@@ -1,5 +1,5 @@
 import { createKeyValue, isSecretFieldRow, type KeyValue, type ResolvedRequest } from './request.ts';
-import { isSensitiveField } from './secret-names.ts';
+import { holdsOnlyVariables, isSensitiveField } from './secret-names.ts';
 
 const SCHEME = /^[a-z][a-z0-9+.-]*:\/\//i;
 
@@ -34,9 +34,14 @@ function decodePart(text: string): string {
  * address stays readable. Other characters are percent-encoded when sending.
  */
 function encodePart(text: string, isKey: boolean): string {
+  // The first alternative keeps `{{variables}}` as they are.
   // eslint-disable-next-line no-control-regex
-  const pattern = isKey ? /[\s&#+%=\x00-\x1f]/g : /[\s&#+%\x00-\x1f]/g;
-  return text.replace(pattern, (char) => encodeURIComponent(char));
+  const pattern = isKey ? /\{\{[^{}&#+%=]+\}\}|[\s&#+%=\x00-\x1f]/g : /\{\{[^{}&#+%=]+\}\}|[\s&#+%\x00-\x1f]/g;
+  return text.replace(pattern, (part) => (part.startsWith('{{') ? part : encodeURIComponent(part)));
+}
+
+export function encodeQueryValue(text: string): string {
+  return encodePart(text, false);
 }
 
 interface QuerySegment {
@@ -157,7 +162,8 @@ function rewriteSecrets(url: string, rows: readonly KeyValue[], replacement: str
   let found = false;
   const cleanBase = base.replace(
     /^([a-z][a-z0-9+.-]*:\/\/|)([^/@:]*):([^/@]*)@/i,
-    (_match, scheme: string, user: string) => {
+    (match, scheme: string, user: string, password: string) => {
+      if (holdsOnlyVariables(password)) return match;
       found = true;
       return `${scheme}${user}:${replacement}@`;
     },
@@ -169,7 +175,8 @@ function rewriteSecrets(url: string, rows: readonly KeyValue[], replacement: str
       const equals = raw.indexOf('=');
       if (equals === -1 || equals === raw.length - 1) return raw;
       const key = decodePart(raw.slice(0, equals));
-      if (!isSensitiveField(key) && !secretKeys.has(key)) return raw;
+      const isSecret = secretKeys.has(key) || (isSensitiveField(key) && !holdsOnlyVariables(raw.slice(equals + 1)));
+      if (!isSecret) return raw;
       found = true;
       return `${raw.slice(0, equals)}=${replacement}`;
     })
@@ -194,5 +201,5 @@ export function urlSecretValues(url: string, rows: readonly KeyValue[]): string[
     .map((segment) => segment.value);
   const password = /^(?:[a-z][a-z0-9+.-]*:\/\/|)[^/@:]*:([^/@]*)@/i.exec(url)?.[1];
   if (password) values.push(decodePart(password), password);
-  return values.filter((value) => value !== '');
+  return values.filter((value) => value !== '' && !holdsOnlyVariables(value));
 }

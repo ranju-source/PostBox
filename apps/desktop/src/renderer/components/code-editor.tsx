@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
+import type { VariableLookup } from '@postbox/core';
 import { monaco } from '@/lib/monaco';
+import { supportVariables, type VariableSupport } from '@/lib/variable-editor';
 import { cn } from '@/lib/utils';
 import { useIsDark } from '@/stores/app-store';
 
@@ -13,6 +15,8 @@ interface CodeEditorProps {
   onReady?: (editor: EditorHandle | null) => void;
   readOnly?: boolean;
   wrap?: boolean;
+  /** Given when `{{variables}}` in the text are filled in before it is used. */
+  variables?: VariableLookup;
   className?: string;
 }
 
@@ -24,11 +28,13 @@ export function CodeEditor({
   onReady,
   readOnly = false,
   wrap = true,
+  variables,
   className,
 }: CodeEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorHandle | null>(null);
   const latest = useRef({ value, onChange, onReady });
+  const support = useRef<VariableSupport | undefined>(undefined);
   const isDark = useIsDark();
 
   useEffect(() => {
@@ -61,12 +67,20 @@ export function CodeEditor({
     editor.current = created;
     latest.current.onReady?.(created);
     return () => {
+      support.current?.dispose();
+      support.current = undefined;
       latest.current.onReady?.(null);
       editor.current = null;
       created.getModel()?.dispose();
       created.dispose();
     };
   }, []);
+
+  useEffect(() => {
+    if (!variables) return;
+    support.current ??= supportVariables(editor.current!);
+    support.current.update(variables);
+  }, [variables]);
 
   useEffect(() => {
     monaco.editor.setTheme(isDark ? 'postbox-dark' : 'postbox-light');

@@ -14,6 +14,7 @@ async function isAllowed(file: string, code: string): Promise<boolean> {
 
 const CORE = 'packages/core/src/ids.ts';
 const ENGINE = 'packages/http-engine/src/engine.ts';
+const RUNNER = 'packages/runner/src/run.ts';
 const STORAGE = 'packages/storage/src/tabs.ts';
 const CONTRACT = 'apps/desktop/src/shared/ipc.ts';
 const UI = 'apps/desktop/src/renderer/App.tsx';
@@ -31,6 +32,10 @@ describe('import boundaries', { timeout: 60_000 }, () => {
     [ENGINE, 'react'],
     [ENGINE, '@postbox/storage'],
     [ENGINE, './../../storage/src/index.ts'],
+    [ENGINE, '@postbox/runner'],
+    [RUNNER, 'electron'],
+    [RUNNER, 'react'],
+    [RUNNER, '@postbox/storage'],
     [STORAGE, 'electron'],
     [STORAGE, 'electron/main'],
     [STORAGE, 'react-dom/client'],
@@ -43,6 +48,7 @@ describe('import boundaries', { timeout: 60_000 }, () => {
     [UI, 'fs/promises'],
     [UI, '@postbox/storage'],
     [UI, '@postbox/http-engine'],
+    [UI, '@postbox/runner'],
     [UI, '../main/services.ts'],
     [MAIN, '../renderer/App.tsx'],
     [MAIN, 'react'],
@@ -58,6 +64,8 @@ describe('import boundaries', { timeout: 60_000 }, () => {
     [ENGINE, '@postbox/core'],
     [ENGINE, 'node:tls'],
     [ENGINE, 'undici'],
+    [RUNNER, '@postbox/core'],
+    [RUNNER, '@postbox/http-engine'],
     [STORAGE, '@postbox/core'],
     [STORAGE, 'better-sqlite3'],
     [UI, '@postbox/core'],

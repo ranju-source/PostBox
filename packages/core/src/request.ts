@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { newId } from './ids.ts';
-import { isSensitiveField, isSensitiveHeader } from './secret-names.ts';
+import { holdsOnlyVariables, isSensitiveField, isSensitiveHeader } from './secret-names.ts';
 
 /** Points at a row in the encrypted secrets table. The value itself never travels with it. */
 export const secretRefSchema = z.strictObject({ $secret: z.string().min(1).max(100) });
@@ -119,12 +119,42 @@ export function createRequest(overrides: Partial<ResolvedRequest> = {}): Resolve
   };
 }
 
-type RowLike = { key: string; secret?: boolean | undefined };
+type RowLike = { key: string; value?: SecretValue; secret?: boolean | undefined };
 
 export function isSecretHeaderRow(row: RowLike): boolean {
-  return row.secret === true || isSensitiveHeader(row.key);
+  return row.secret === true || (isSensitiveHeader(row.key) && !holdsOnlyVariables(row.value));
 }
 
 export function isSecretFieldRow(row: RowLike): boolean {
-  return row.secret === true || isSensitiveField(row.key);
+  return row.secret === true || (isSensitiveField(row.key) && !holdsOnlyVariables(row.value));
+}
+
+/**
+ * Whether two requests would be saved the same way. Row ids are ignored, because every copy of
+ * a request has its own.
+ */
+export function isSameRequest(a: RequestDefinition, b: RequestDefinition): boolean {
+  return isSame(a, b);
+}
+
+function isSame(a: unknown, b: unknown): boolean {
+  if (a === b || (isBlank(a) && isBlank(b))) return true;
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, index) => isSame(value, b[index]))
+    );
+  }
+  const [left, right] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  return [...new Set([...Object.keys(left), ...Object.keys(right)])].every(
+    (key) => key === 'id' || isSame(left[key], right[key]),
+  );
+}
+
+/** Optional fields that were cleared again count as never set. */
+function isBlank(value: unknown): boolean {
+  return value === undefined || value === '' || value === false;
 }

@@ -24,7 +24,7 @@ export function StatusBar() {
   return (
     <footer className="bg-sidebar flex h-8 shrink-0 items-center gap-0.5 border-t px-2">
       <BarButton
-        label={settings.sidebarOpen ? 'Hide history' : 'Show history'}
+        label={settings.sidebarOpen ? 'Hide sidebar' : 'Show sidebar'}
         pressed={settings.sidebarOpen}
         onClick={() => updateSettings({ sidebarOpen: !settings.sidebarOpen })}
       >

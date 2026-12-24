@@ -1,10 +1,11 @@
-import { createKeyValue, isSecretRef, type KeyValue } from '@postbox/core';
-import { Eye, EyeOff, Lock, LockOpen, Trash2 } from 'lucide-react';
+import { createKeyValue, holdsOnlyVariables, type KeyValue } from '@postbox/core';
+import { Lock, LockOpen, Trash2 } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { run } from '@/lib/notify';
+import { cell, ValueField } from '@/components/value-field';
+import { VariableInput } from '@/components/variable-input';
 import { cn } from '@/lib/utils';
 
 type TableRow = KeyValue;
@@ -26,9 +27,6 @@ interface KeyValueTableProps<Row extends TableRow> {
   /** The rows follow the address: names are fixed and rows cannot be added or removed. */
   fixed?: boolean;
 }
-
-const cell =
-  'h-8 w-full min-w-0 bg-transparent px-2.5 font-mono text-xs outline-none placeholder:font-sans placeholder:text-muted-foreground/80 focus-visible:bg-accent/50';
 
 export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Row>) {
   const { label, rows, onChange, createRow, isSensitiveName, problemOf, fixed = false } = props;
@@ -74,7 +72,7 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
         const isBlank = row.id === blank.id;
         const position = index + 1;
         const problem = row.enabled && !isBlank ? problemOf?.(row) : undefined;
-        const forced = isSensitiveName(row.key);
+        const forced = isSensitiveName(row.key) && !holdsOnlyVariables(row.value);
         const isSecret = forced || row.secret === true;
         return (
           <div key={row.id} role="row" className="group border-b">
@@ -94,14 +92,13 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
                 )}
               </span>
               <span role="cell" className="border-l">
-                <input
+                <VariableInput
                   aria-label={`${label} ${position} name`}
                   value={row.key}
                   readOnly={fixed}
                   list={props.suggestions && listId}
                   placeholder={isBlank ? (props.keyPlaceholder ?? 'Name') : ''}
-                  spellCheck={false}
-                  onChange={(event) => change({ ...row, key: event.target.value })}
+                  onValueChange={(key) => change({ ...row, key })}
                   className={cell}
                 />
               </span>
@@ -109,7 +106,7 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
                 {props.renderValue?.(row, change) ?? (
                   <ValueField
                     label={`${label} ${position} value`}
-                    row={row}
+                    value={row.value}
                     isSecret={isSecret}
                     placeholder={isBlank ? (props.valuePlaceholder ?? 'Value') : ''}
                     onChange={(value) => change({ ...row, value })}
@@ -207,55 +204,5 @@ function SecretToggle({
         {isSecret ? <Lock /> : <LockOpen />}
       </Button>
     </Hint>
-  );
-}
-
-interface ValueFieldProps {
-  label: string;
-  row: KeyValue;
-  isSecret: boolean;
-  placeholder: string;
-  onChange: (value: string) => void;
-}
-
-function ValueField({ label, row, isSecret, placeholder, onChange }: ValueFieldProps) {
-  /** Undefined while hidden. A saved secret is fetched only when the user asks to see it. */
-  const [shown, setShown] = useState<string | undefined>();
-  const saved = isSecretRef(row.value) ? row.value : undefined;
-  const isShown = shown !== undefined;
-  const typed = typeof row.value === 'string' ? row.value : (shown ?? '');
-
-  const toggle = async () => {
-    if (isShown) setShown(undefined);
-    else setShown(saved ? await window.postbox.secrets.reveal(saved.$secret) : typed);
-  };
-
-  return (
-    <>
-      <input
-        aria-label={label}
-        type={isSecret && !isShown ? 'password' : 'text'}
-        autoComplete="off"
-        spellCheck={false}
-        value={typed}
-        placeholder={saved && !isShown ? '••••••••  saved, type to replace' : placeholder}
-        onChange={(event) => {
-          if (isShown) setShown(event.target.value);
-          onChange(event.target.value);
-        }}
-        className={cell}
-      />
-      {isSecret && row.value !== '' && (
-        <Button
-          variant="ghost"
-          size="icon-xs"
-          aria-label={isShown ? `Hide ${label}` : `Show ${label}`}
-          onClick={() => run(toggle())}
-          className="text-muted-foreground mr-1"
-        >
-          {isShown ? <EyeOff /> : <Eye />}
-        </Button>
-      )}
-    </>
   );
 }

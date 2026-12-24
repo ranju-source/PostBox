@@ -6,6 +6,7 @@ import {
   formatBytes,
   formatDuration,
   formatJson,
+  formatJsonTemplate,
   formatXml,
   headerProblem,
   looksLikeText,
@@ -95,4 +96,11 @@ describe('request checks', () => {
     expect(requestDefinitionSchema.safeParse(createRequest()).success).toBe(true);
     expect(requestDefinitionSchema.safeParse({ ...createRequest(), extra: 1 }).success).toBe(false);
   });
+});
+
+it('formats JSON around variables that are not filled in yet', () => {
+  expect(formatJsonTemplate('{"id":{{id}},"list":[{{a}},1],"text":"{{b}} {\\"x\\""}')).toBe(
+    '{\n  "id": {{id}},\n  "list": [\n    {{a}},\n    1\n  ],\n  "text": "{{b}} {\\"x\\""\n}',
+  );
+  expect(formatJsonTemplate('{"id":{{id}}')).toBeUndefined();
 });

@@ -10,7 +10,6 @@ import { Option } from '@/features/request/request-options';
 import { NewPassphraseForm } from '@/features/vault/passphrase-form';
 import { useApp } from '@/stores/app-store';
 import { useHistory } from '@/stores/history-store';
-import { saveAllDrafts } from '@/stores/tabs-store';
 
 export function SettingsDialog() {
   const { dialog, openDialog, settings, updateSettings, info } = useApp();
@@ -118,7 +117,6 @@ function SecretProtection() {
       <NewPassphraseForm
         onSubmit={async (passphrase) => {
           setVault(await window.postbox.vault.setPassphrase(passphrase));
-          await saveAllDrafts();
           await useHistory.getState().refresh();
           toast.success('Secrets are saved and encrypted from now on.');
         }}

@@ -5,6 +5,8 @@ import { loadRequest, storedRequestSchema, storeRequest, type StoredRequest } fr
 
 export interface TabRecord {
   id: string;
+  /** The saved request this tab edits, if any. */
+  itemId: string | null;
   request: RequestDefinition;
   isActive: boolean;
   /** Some values were not saved, or can no longer be read. */
@@ -22,28 +24,29 @@ export class TabStore {
 
   list(): TabRecord[] {
     const rows = this.#db
-      .prepare<[], { id: string; is_active: number; draft_json: string }>(
-        'SELECT id, is_active, draft_json FROM tabs ORDER BY position, id',
+      .prepare<[], { id: string; item_id: string | null; is_active: number; draft_json: string }>(
+        'SELECT id, item_id, is_active, draft_json FROM tabs ORDER BY position, id',
       )
       .all();
     return rows.map((row) => ({
       id: row.id,
+      itemId: row.item_id,
       isActive: row.is_active === 1,
       ...loadRequest(storedRequestSchema.parse(JSON.parse(row.draft_json)), this.#secrets),
     }));
   }
 
   /** New tabs go to the end until `arrange` places them. */
-  save(id: string, request: RequestDefinition): void {
+  save(id: string, request: RequestDefinition, itemId: string | null = null): void {
     this.#db.transaction(() => {
       const stored = storeRequest(request, this.#secrets, this.#stored(id));
       this.#db
         .prepare(
-          `INSERT INTO tabs (id, position, is_active, draft_json)
-           VALUES (?, (SELECT COALESCE(MAX(position), -1) + 1 FROM tabs), 0, ?)
-           ON CONFLICT (id) DO UPDATE SET draft_json = excluded.draft_json`,
+          `INSERT INTO tabs (id, item_id, position, is_active, draft_json)
+           VALUES (?, (SELECT id FROM items WHERE id = ?), (SELECT COALESCE(MAX(position), -1) + 1 FROM tabs), 0, ?)
+           ON CONFLICT (id) DO UPDATE SET item_id = excluded.item_id, draft_json = excluded.draft_json`,
         )
-        .run(id, JSON.stringify(stored));
+        .run(id, itemId, JSON.stringify(stored));
     })();
   }
 

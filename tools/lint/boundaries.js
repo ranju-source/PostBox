@@ -40,6 +40,11 @@ export const boundaries = [
     'http-engine imports only core and its network libraries. It works without Electron, the UI and storage.',
   ),
   only(
+    ['packages/runner/src/**'],
+    ['@postbox/core', '@postbox/http-engine'],
+    'runner imports only core and http-engine. It works without Electron, the UI and storage.',
+  ),
+  only(
     ['packages/storage/src/**'],
     ['@postbox/core', 'better-sqlite3', 'zod', NODE],
     'storage imports only core and SQLite. It works without Electron and the UI.',

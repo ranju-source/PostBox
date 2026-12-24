@@ -26,6 +26,7 @@
     "@playwright/test": "^1.66.1",
     "@postbox/core": "^0.1.0",
     "@postbox/http-engine": "^0.1.0",
+    "@postbox/runner": "^0.1.0",
     "@postbox/storage": "^0.1.0",
     "@postbox/test-server": "^0.1.0",
     "@tailwindcss/vite": "^4.3.5",

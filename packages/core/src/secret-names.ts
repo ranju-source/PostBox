@@ -14,6 +14,13 @@ export function isSensitiveHeader(name: string): boolean {
   return isAlwaysHiddenHeader(name) || SENSITIVE_HEADER.test(name.trim());
 }
 
+const ONLY_VARIABLES = /^\s*(?:(?:Bearer|Basic|Digest|Token|ApiKey|Key)\s+)?(?:\{\{[^{}\r\n]+\}\}\s*)+$/i;
+
+/** `Bearer {{token}}` names a secret without containing one, so it can be shown and saved as it is. */
+export function holdsOnlyVariables(value: unknown): boolean {
+  return typeof value === 'string' && ONLY_VARIABLES.test(value);
+}
+
 /** Query parameters, form fields and path variables. */
 export function isSensitiveField(name: string): boolean {
   return SENSITIVE_FIELD.test(name.trim());

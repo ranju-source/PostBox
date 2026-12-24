@@ -116,6 +116,11 @@ test('the packaged app loads SQLite, sends a request and keeps it after a restar
     await expect(page.getByRole('group', { name: 'Response summary' })).toContainText('200 OK');
     await expect(page.getByRole('group', { name: 'Response body' })).toContainText('postbox-test-server');
 
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await page.getByLabel('Request name').fill('Packaged request');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('treeitem', { name: 'Packaged request' })).toBeVisible();
+
     await page.getByRole('button', { name: 'Settings', exact: true }).click();
     const about = page.getByRole('dialog', { name: 'Settings' }).locator('dl');
     await expect(about).toContainText(/SQLite\s*3\.\d+\.\d+/);
@@ -126,6 +131,8 @@ test('the packaged app loads SQLite, sends a request and keeps it after a restar
 
     const second = await launch(folder);
     await openWorkspace(second.page);
+    await expect(second.page.getByRole('treeitem', { name: 'Packaged request' })).toBeVisible();
+    await second.page.getByRole('radio', { name: 'History' }).click();
     await expect(second.page.getByRole('navigation', { name: 'History' })).toContainText('/json');
     await expect(second.page.getByRole('textbox', { name: 'Request URL' })).toHaveValue(`${server.url}/json`);
     await second.page.getByRole('button', { name: 'Send', exact: true }).click();
@@ -137,7 +144,7 @@ test('the packaged app loads SQLite, sends a request and keeps it after a restar
 
     console.log(
       `Packaged app on ${process.platform} ${process.arch}: SQLite ${sqlite} loaded, ` +
-        `history, tab and secret kept after a restart, secrets protected by ${protection}.`,
+        `history, tab, saved request and secret kept after a restart, secrets protected by ${protection}.`,
     );
   } finally {
     await server.close();

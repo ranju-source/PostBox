@@ -1,7 +1,8 @@
 import { maskUrl, methodProblem } from '@postbox/core';
-import { Check, ChevronDown, SendHorizontal, Square } from 'lucide-react';
+import { Check, ChevronDown, Save, SendHorizontal, Square } from 'lucide-react';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
+import { Hint } from '@/components/hint';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -11,15 +12,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import { VariableInput } from '@/components/variable-input';
 import { run } from '@/lib/notify';
 import { methodTone } from '@/lib/tones';
 import { cn } from '@/lib/utils';
+import { useCollections } from '@/stores/collections-store';
 import { useTabs, type Tab } from '@/stores/tabs-store';
 
 const METHODS = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'HEAD', 'OPTIONS'];
 
 export function AddressBar({ tab }: { tab: Tab }) {
-  const { edit, setUrl, send, cancel } = useTabs();
+  const { edit, setUrl, send, cancel, save } = useTabs();
   const [isEditing, setIsEditing] = useState(false);
   const { method, url, query } = tab.request;
 
@@ -34,12 +37,11 @@ export function AddressBar({ tab }: { tab: Tab }) {
       <div className="bg-card focus-within:border-ring focus-within:ring-ring/40 flex min-w-0 flex-1 items-center rounded-lg border transition-shadow focus-within:ring-[3px]">
         <MethodPicker method={method} onChange={(next) => edit(tab.id, { method: next })} />
         <span className="bg-border h-5 w-px" />
-        <input
+        <VariableInput
           aria-label="Request URL"
           placeholder="Enter a URL, such as localhost:3000/users"
-          autoFocus={url === ''}
-          spellCheck={false}
-          autoComplete="off"
+          // A name that is being entered in the sidebar keeps the focus.
+          autoFocus={url === '' && useCollections.getState().renaming === null}
           // Credentials in the address are readable only while it is being edited.
           value={isEditing ? url : maskUrl(url, query)}
           onFocus={({ currentTarget }) => {
@@ -50,8 +52,8 @@ export function AddressBar({ tab }: { tab: Tab }) {
             if (isAllSelected) currentTarget.select();
           }}
           onBlur={() => setIsEditing(false)}
-          onChange={(event) => setUrl(tab.id, event.target.value)}
-          className="placeholder:text-muted-foreground h-9.5 min-w-0 flex-1 bg-transparent px-3 font-mono text-[12.5px] outline-none placeholder:font-sans"
+          onValueChange={(value) => setUrl(tab.id, value)}
+          className="placeholder:text-muted-foreground h-9.5 bg-transparent px-3 font-mono text-[12.5px] outline-none placeholder:font-sans"
         />
       </div>
       {tab.sending ? (
@@ -63,6 +65,16 @@ export function AddressBar({ tab }: { tab: Tab }) {
           Send <SendHorizontal />
         </Button>
       )}
+      <Hint text={tab.itemId === null ? 'Save to a collection' : 'Save the changes'}>
+        <Button
+          type="button"
+          variant="outline"
+          className={cn('h-10', tab.changed && 'border-primary/60')}
+          onClick={() => run(save(tab.id))}
+        >
+          <Save /> Save
+        </Button>
+      </Hint>
     </form>
   );
 }

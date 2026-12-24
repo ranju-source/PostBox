@@ -7,4 +7,6 @@ export * from './masking.ts';
 export * from './request.ts';
 export * from './secret-names.ts';
 export * from './settings.ts';
+export * from './tree.ts';
 export * from './url.ts';
+export * from './variables.ts';

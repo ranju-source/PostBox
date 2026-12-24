@@ -36,6 +36,20 @@ export function formatJson(text: string, indent = 2): string | undefined {
   return out.join('');
 }
 
+/**
+ * For JSON whose `{{variables}}` are filled in later. Outside a text, such as in `{"id": {{id}}}`,
+ * they are not valid JSON on their own. Returns undefined when something else is wrong.
+ */
+export function formatJsonTemplate(text: string): string | undefined {
+  const variables: string[] = [];
+  const plain = text.replace(/"(?:[^"\\]|\\.)*"|\{\{[^{}\r\n]+\}\}/g, (match) => {
+    if (!match.startsWith('{{')) return match;
+    variables.push(match);
+    return `"\uE000${variables.length - 1}"`;
+  });
+  return formatJson(plain)?.replace(/"\uE000(\d+)"/g, (_, index: string) => variables[Number(index)]!);
+}
+
 const XML_TOKEN =
   /<!--[\s\S]*?-->|<!\[CDATA\[[\s\S]*?\]\]>|<\?[\s\S]*?\?>|<![^>[]*(?:\[[\s\S]*?\])?[^>]*>|<\/?(?:[^<>"']|"[^"]*"|'[^']*')*>|[^<]+/g;
 
