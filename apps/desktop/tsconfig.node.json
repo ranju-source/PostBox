@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": ".tsbuild/node",
+    "rootDir": ".",
+    "lib": ["ES2024", "DOM", "DOM.Iterable"],
+    "types": ["node"]
+  },
+  "include": ["src/main", "src/preload", "src/shared"],
+  "references": [
+    { "path": "../../packages/core" },
+    { "path": "../../packages/http-engine" },
+    { "path": "../../packages/storage" }
+  ]
+}
