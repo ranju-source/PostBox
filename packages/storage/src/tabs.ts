@@ -62,9 +62,7 @@ export class TabStore {
   }
 
   #stored(id: string): StoredRequest | undefined {
-    const row = this.#db
-      .prepare<[string], { draft_json: string }>('SELECT draft_json FROM tabs WHERE id = ?')
-      .get(id);
+    const row = this.#db.prepare<[string], { draft_json: string }>('SELECT draft_json FROM tabs WHERE id = ?').get(id);
     return row && storedRequestSchema.parse(JSON.parse(row.draft_json));
   }
 }

@@ -76,8 +76,7 @@ async function stores(keyProvider: KeyProvider = provider()) {
   };
 }
 
-const countSecrets = (db: Db) =>
-  (db.prepare('SELECT COUNT(*) AS n FROM secrets').get() as { n: number }).n;
+const countSecrets = (db: Db) => (db.prepare('SELECT COUNT(*) AS n FROM secrets').get() as { n: number }).n;
 
 /** Everything SQLite has written, including the write-ahead log. */
 function filesOnDisk(): string {
@@ -261,10 +260,7 @@ describe('requests at rest', () => {
         expect.objectContaining({ value: 'text/plain' }),
       ],
       body: expect.objectContaining({
-        fields: [
-          expect.objectContaining({ value: 'formpass99' }),
-          expect.objectContaining({ value: 'bodynote99' }),
-        ],
+        fields: [expect.objectContaining({ value: 'formpass99' }), expect.objectContaining({ value: 'bodynote99' })],
       }),
     });
   });
@@ -306,10 +302,7 @@ describe('history', () => {
   it('searches by address, method and status, and pages through results', async () => {
     const { history } = await stores();
     for (let i = 0; i < 5; i++) {
-      history.add(
-        historyEntry({ sentAt: i, maskedUrl: `https://x.test/item_${i}`, status: i === 3 ? 404 : 200 }),
-        100,
-      );
+      history.add(historyEntry({ sentAt: i, maskedUrl: `https://x.test/item_${i}`, status: i === 3 ? 404 : 200 }), 100);
     }
     history.add(historyEntry({ sentAt: 9, status: undefined, error: { kind: 'dns', message: 'no' } }), 100);
     const urls = (search: string) => history.list({ search, limit: 10 }).map((entry) => entry.url);

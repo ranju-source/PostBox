@@ -144,9 +144,7 @@ export class HistoryStore {
     }
     const condition = where.length > 0 ? `WHERE ${where.join(' AND ')}` : '';
     return this.#db
-      .prepare<unknown[], Row>(
-        `SELECT ${SUMMARY} FROM history ${condition} ORDER BY sent_at DESC, id DESC LIMIT ?`,
-      )
+      .prepare<unknown[], Row>(`SELECT ${SUMMARY} FROM history ${condition} ORDER BY sent_at DESC, id DESC LIMIT ?`)
       .all(...values, options.limit)
       .map(toSummary);
   }
@@ -184,18 +182,13 @@ export class HistoryStore {
   }
 
   prune(limit: number): void {
-    this.#removeWhere(
-      'id IN (SELECT id FROM history ORDER BY sent_at DESC, id DESC LIMIT -1 OFFSET ?)',
-      limit,
-    );
+    this.#removeWhere('id IN (SELECT id FROM history ORDER BY sent_at DESC, id DESC LIMIT -1 OFFSET ?)', limit);
   }
 
   #removeWhere(condition: string, ...values: (string | number)[]): void {
     this.#db.transaction(() => {
       const rows = this.#db
-        .prepare<unknown[], { request_json: string }>(
-          `SELECT request_json FROM history WHERE ${condition}`,
-        )
+        .prepare<unknown[], { request_json: string }>(`SELECT request_json FROM history WHERE ${condition}`)
         .all(...values);
       for (const row of rows) {
         this.#secrets.remove(storedRequestSchema.parse(JSON.parse(row.request_json)).secretIds);

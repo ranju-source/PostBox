@@ -76,9 +76,7 @@ export const responseViewSchema = z.object({
     responseHeaders: z.number().optional(),
     requestBody: z.number().optional(),
   }),
-  redirects: z.array(
-    z.object({ method: z.string(), url: z.string(), status: z.number(), durationMs: z.number() }),
-  ),
+  redirects: z.array(z.object({ method: z.string(), url: z.string(), status: z.number(), durationMs: z.number() })),
   body: responseBodyInfoSchema,
   error: executionErrorSchema.optional(),
 });
@@ -202,10 +200,7 @@ export const contract = {
     accept: { input: z.array(z.string().min(1).max(32_768)).max(1000), output: z.array(fileRefSchema) },
   },
 } as const satisfies {
-  [Group in keyof typeof CHANNELS]: Record<
-    (typeof CHANNELS)[Group][number],
-    { input: z.ZodType; output: z.ZodType }
-  >;
+  [Group in keyof typeof CHANNELS]: Record<(typeof CHANNELS)[Group][number], { input: z.ZodType; output: z.ZodType }>;
 };
 
 export type Contract = typeof contract;

@@ -16,8 +16,6 @@ export class FileGrantStore {
   }
 
   has(file: string): boolean {
-    return (
-      this.#db.prepare('SELECT 1 FROM file_grants WHERE path = ?').get(path.resolve(file)) !== undefined
-    );
+    return this.#db.prepare('SELECT 1 FROM file_grants WHERE path = ?').get(path.resolve(file)) !== undefined;
   }
 }

@@ -25,8 +25,8 @@ export function VaultGate({ status }: { status: VaultStatus }) {
               Continue without saving secrets
             </Button>
             <p className="text-muted-foreground pt-2 text-xs">
-              Tokens, cookies, request bodies and response bodies are then forgotten when you quit. Everything else is kept. You can set a
-              passphrase later in Settings.
+              Tokens, cookies, request bodies and response bodies are then forgotten when you quit. Everything else is
+              kept. You can set a passphrase later in Settings.
             </p>
           </div>
         </Gate>

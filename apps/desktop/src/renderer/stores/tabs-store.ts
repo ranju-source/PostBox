@@ -144,8 +144,7 @@ export const useTabs = create<TabsState>()((set, get) => {
         pathVariables: syncPathVariables(url, request.pathVariables),
       })),
 
-    setQuery: (id, query) =>
-      patchRequest(id, (request) => ({ query, url: syncUrlFromQuery(request.url, query) })),
+    setQuery: (id, query) => patchRequest(id, (request) => ({ query, url: syncUrlFromQuery(request.url, query) })),
 
     setBodyMode: (id, mode) => {
       const tab = get().tabs.find((candidate) => candidate.id === id);
@@ -218,10 +217,7 @@ export async function saveDrafts(): Promise<void> {
   unsaved.clear();
   const { tabs } = useTabs.getState();
   await Promise.all(
-    ids.map((id) => {
-      const tab = tabs.find((candidate) => candidate.id === id);
-      return tab && window.postbox.tabs.save({ id, request: tab.request });
-    }),
+    tabs.filter(({ id }) => ids.includes(id)).map(({ id, request }) => window.postbox.tabs.save({ id, request })),
   );
 }
 

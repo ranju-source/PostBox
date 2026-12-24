@@ -5,7 +5,7 @@ export type HeaderPair = [name: string, value: string];
 export const USER_AGENT = 'Postbox/0.1';
 
 const TOKEN = /^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$/;
-// eslint-disable-next-line no-control-regex
+
 const INVALID_VALUE = /[^\t\x20-\x7e\x80-\xff]/;
 
 /** Explains a problem in plain words, or returns undefined when the header can be sent. */
@@ -71,12 +71,11 @@ export function bodyContentType(body: { mode: string; language?: RawLanguage }):
 }
 
 /** Headers added to every request unless a row with the same name replaces them. */
-export function automaticHeaders(
-  request: { headers: readonly { key: string; enabled: boolean }[]; body: ResolvedRequest['body'] | { mode: string; language?: RawLanguage } },
-): HeaderPair[] {
-  const own = new Set(
-    request.headers.filter((row) => row.enabled).map((row) => row.key.trim().toLowerCase()),
-  );
+export function automaticHeaders(request: {
+  headers: readonly { key: string; enabled: boolean }[];
+  body: ResolvedRequest['body'] | { mode: string; language?: RawLanguage };
+}): HeaderPair[] {
+  const own = new Set(request.headers.filter((row) => row.enabled).map((row) => row.key.trim().toLowerCase()));
   const automatic: HeaderPair[] = [
     ['User-Agent', USER_AGENT],
     ['Accept', '*/*'],

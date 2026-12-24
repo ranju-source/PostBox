@@ -15,8 +15,7 @@ import { afterAll, beforeAll } from 'vitest';
 import { HttpEngine, PersistentCookieJar, type EngineResult } from '../src/index.ts';
 
 export function memoryCookies(initial: CookieRecord[] = []): CookiePersistence & { rows: CookieRecord[] } {
-  const same = (a: CookieKey) => (b: CookieKey) =>
-    a.domain === b.domain && a.path === b.path && a.name === b.name;
+  const same = (a: CookieKey) => (b: CookieKey) => a.domain === b.domain && a.path === b.path && a.name === b.name;
   const store = {
     rows: [...initial],
     loadAll: () => [...store.rows],

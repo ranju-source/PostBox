@@ -44,9 +44,8 @@ describe('headers', () => {
     'treats %s as secret',
     (name) => expect(isSensitiveHeader(name)).toBe(true),
   );
-  it.each(['Accept', 'Content-Type', 'X-Request-Id', 'Keep-Alive', 'Author'])(
-    'does not treat %s as secret',
-    (name) => expect(isSensitiveHeader(name)).toBe(false),
+  it.each(['Accept', 'Content-Type', 'X-Request-Id', 'Keep-Alive', 'Author'])('does not treat %s as secret', (name) =>
+    expect(isSensitiveHeader(name)).toBe(false),
   );
 
   it('keeps what helps with debugging', () => {

@@ -11,17 +11,7 @@ export const timingsSchema = z.object({
 export type Timings = z.infer<typeof timingsSchema>;
 
 export const executionErrorSchema = z.object({
-  kind: z.enum([
-    'cancelled',
-    'timeout',
-    'invalid-request',
-    'dns',
-    'connection',
-    'tls',
-    'redirect',
-    'file',
-    'protocol',
-  ]),
+  kind: z.enum(['cancelled', 'timeout', 'invalid-request', 'dns', 'connection', 'tls', 'redirect', 'file', 'protocol']),
   message: z.string(),
   hint: z.string().optional(),
   code: z.string().optional(),

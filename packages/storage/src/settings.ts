@@ -23,9 +23,7 @@ export class SettingsStore {
   }
 
   update(changes: Partial<AppSettings>): AppSettings {
-    const statement = this.#db.prepare(
-      'INSERT OR REPLACE INTO settings (key, value_json) VALUES (?, ?)',
-    );
+    const statement = this.#db.prepare('INSERT OR REPLACE INTO settings (key, value_json) VALUES (?, ?)');
     this.#db.transaction(() => {
       for (const [key, value] of Object.entries(changes)) statement.run(key, JSON.stringify(value));
     })();

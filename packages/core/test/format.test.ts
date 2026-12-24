@@ -34,9 +34,7 @@ describe('formatJson', () => {
 
 describe('formatXml', () => {
   it('indents elements and keeps text on one line', () => {
-    expect(
-      formatXml('<?xml version="1.0"?><a x="1>2"><b>text</b><c/><d></d><e><![CDATA[<raw>]]></e></a>'),
-    ).toBe(
+    expect(formatXml('<?xml version="1.0"?><a x="1>2"><b>text</b><c/><d></d><e><![CDATA[<raw>]]></e></a>')).toBe(
       [
         '<?xml version="1.0"?>',
         '<a x="1>2">',
@@ -51,19 +49,8 @@ describe('formatXml', () => {
 });
 
 it('formats sizes and durations', () => {
-  expect([0, 999, 1000, 15_300, 2_500_000].map(formatBytes)).toEqual([
-    '0 B',
-    '999 B',
-    '1.00 KB',
-    '15.3 KB',
-    '2.50 MB',
-  ]);
-  expect([0.2, 45.4, 1234, 61_000].map(formatDuration)).toEqual([
-    '<1 ms',
-    '45 ms',
-    '1.23 s',
-    '1 min 1 s',
-  ]);
+  expect([0, 999, 1000, 15_300, 2_500_000].map(formatBytes)).toEqual(['0 B', '999 B', '1.00 KB', '15.3 KB', '2.50 MB']);
+  expect([0.2, 45.4, 1234, 61_000].map(formatDuration)).toEqual(['<1 ms', '45 ms', '1.23 s', '1 min 1 s']);
 });
 
 it('reads content types', () => {

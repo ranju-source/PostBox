@@ -23,7 +23,7 @@ export interface IpcHost {
 
 export function registerIpc(host: IpcHost): void {
   const handlers = createHandlers(host) as Record<string, Record<string, (input: unknown) => unknown>>;
-  for (const [group, methods] of Object.entries(contract)) {
+  for (const [group, methods] of Object.entries<Record<string, { input: z.ZodType; output: z.ZodType }>>(contract)) {
     for (const [method, schemas] of Object.entries(methods)) {
       const channel = `${group}:${method}`;
       ipcMain.handle(channel, (event, input: unknown): Promise<IpcReply> =>
@@ -99,9 +99,7 @@ function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
         const { url, contentType } = responses.get(id);
         const options = { defaultPath: suggestFileName(url, contentType.mime) };
         const parent = window();
-        const { filePath } = await (parent
-          ? dialog.showSaveDialog(parent, options)
-          : dialog.showSaveDialog(options));
+        const { filePath } = await (parent ? dialog.showSaveDialog(parent, options) : dialog.showSaveDialog(options));
         if (!filePath) return null;
         await responses.body(id).saveTo(filePath);
         return filePath;
@@ -115,8 +113,7 @@ function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
       release: (id) => responses.release(id),
     },
     history: {
-      list: ({ search, before, limit }) =>
-        history.list({ search, limit, ...(before === undefined ? {} : { before }) }),
+      list: ({ search, before, limit }) => history.list({ search, limit, ...(before === undefined ? {} : { before }) }),
       open: (id) => services.openHistory(id),
       remove: (id) => history.remove(id),
       clear: () => history.clear(),
@@ -124,9 +121,7 @@ function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
     cookies: {
       list: () => cookies.list().map(({ value, ...cookie }) => ({ ...cookie, hasValue: value !== '' })),
       reveal: (key) => {
-        const match = cookies
-          .list()
-          .find((c) => c.domain === key.domain && c.path === key.path && c.name === key.name);
+        const match = cookies.list().find((c) => c.domain === key.domain && c.path === key.path && c.name === key.name);
         if (!match) throw new Error('This cookie no longer exists.');
         return match.value;
       },
@@ -150,9 +145,7 @@ function createHandlers({ services, window, onFlushed }: IpcHost): Handlers {
           properties: multiple ? ['openFile', 'multiSelections'] : ['openFile'],
         };
         const parent = window();
-        const { filePaths } = await (parent
-          ? dialog.showOpenDialog(parent, options)
-          : dialog.showOpenDialog(options));
+        const { filePaths } = await (parent ? dialog.showOpenDialog(parent, options) : dialog.showOpenDialog(options));
         return services.acceptFiles(filePaths);
       },
       accept: (paths) => services.acceptFiles(paths),

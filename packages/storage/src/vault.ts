@@ -95,9 +95,7 @@ export class Vault {
       this.#key = key;
       return (this.#status = 'system');
     }
-    const sessionOnly = this.#db
-      .prepare('SELECT 1 FROM settings WHERE key = ?')
-      .get(SESSION_ONLY_SETTING);
+    const sessionOnly = this.#db.prepare('SELECT 1 FROM settings WHERE key = ?').get(SESSION_ONLY_SETTING);
     return (this.#status = sessionOnly ? 'session' : 'needs-setup');
   }
 

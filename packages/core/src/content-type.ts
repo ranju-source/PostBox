@@ -1,12 +1,4 @@
-export type ContentKind =
-  | 'json'
-  | 'xml'
-  | 'html'
-  | 'javascript'
-  | 'css'
-  | 'text'
-  | 'image'
-  | 'binary';
+export type ContentKind = 'json' | 'xml' | 'html' | 'javascript' | 'css' | 'text' | 'image' | 'binary';
 
 export interface ContentType {
   mime: string;

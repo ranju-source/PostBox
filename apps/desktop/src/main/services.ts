@@ -144,7 +144,7 @@ export class Services {
     this.responses.add(responseId, {
       body: detail.body && ResponseBody.fromBuffer(detail.body),
       contentType: contentTypeOf(detail.responseHeaders),
-      url: undefined,
+      url: detail.url,
       headers: detail.responseHeaders,
       cookies: [],
     });

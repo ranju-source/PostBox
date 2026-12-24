@@ -19,7 +19,10 @@ export function ConsoleDrawer() {
   }, [entries.length]);
 
   return (
-    <section aria-label="Console" className="bg-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border">
+    <section
+      aria-label="Console"
+      className="bg-card flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-lg border"
+    >
       <div className="flex h-8 shrink-0 items-center gap-1 border-b pr-1 pl-3">
         <h2 className="text-xs font-medium">Console</h2>
         <span className="text-muted-foreground px-2 text-[11px]">Secrets are hidden here</span>
@@ -29,7 +32,12 @@ export function ConsoleDrawer() {
             <Trash2 /> Clear
           </Button>
         )}
-        <Button variant="ghost" size="icon-xs" aria-label="Close console" onClick={() => updateSettings({ consoleOpen: false })}>
+        <Button
+          variant="ghost"
+          size="icon-xs"
+          aria-label="Close console"
+          onClick={() => updateSettings({ consoleOpen: false })}
+        >
           <X />
         </Button>
       </div>
@@ -60,12 +68,18 @@ function EntryRow({ entry }: { entry: ConsoleEntry }) {
         onClick={() => setIsOpen(!isOpen)}
         className="hover:bg-accent/60 focus-visible:ring-ring/60 flex w-full items-center gap-2.5 px-2.5 py-1 text-left outline-none focus-visible:ring-2 focus-visible:ring-inset"
       >
-        <ChevronRight className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform', isOpen && 'rotate-90')} />
-        <span className="text-muted-foreground tabular-nums">{new Date(entry.sentAt).toLocaleTimeString(undefined, { hour12: false })}</span>
+        <ChevronRight
+          className={cn('text-muted-foreground size-3.5 shrink-0 transition-transform', isOpen && 'rotate-90')}
+        />
+        <span className="text-muted-foreground tabular-nums">
+          {new Date(entry.sentAt).toLocaleTimeString(undefined, { hour12: false })}
+        </span>
         <span className={cn('font-semibold', methodTone(entry.method))}>{entry.method}</span>
         <span className="min-w-0 flex-1 truncate">{entry.url}</span>
         {entry.error && <span className="text-destructive truncate font-sans">{entry.error.message}</span>}
-        {entry.status !== undefined && <span className={cn('font-semibold', statusTone(entry.status))}>{entry.status}</span>}
+        {entry.status !== undefined && (
+          <span className={cn('font-semibold', statusTone(entry.status))}>{entry.status}</span>
+        )}
         <span className="text-muted-foreground tabular-nums">{formatDuration(entry.durationMs)}</span>
       </button>
       {isOpen && (

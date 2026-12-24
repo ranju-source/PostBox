@@ -2,13 +2,7 @@ import type { Session, WebContents } from 'electron';
 import { PREVIEW_SCHEME } from '../shared/channels.ts';
 import { APP_SCHEME } from './protocols.ts';
 
-const LOCAL_SCHEMES = new Set([
-  `${APP_SCHEME}:`,
-  `${PREVIEW_SCHEME}:`,
-  'devtools:',
-  'data:',
-  'blob:',
-]);
+const LOCAL_SCHEMES = new Set([`${APP_SCHEME}:`, `${PREVIEW_SCHEME}:`, 'devtools:', 'data:', 'blob:']);
 
 export interface NetworkRequest {
   url: string;
@@ -48,9 +42,7 @@ export function lockDownContents(contents: WebContents, isAppUrl: (url: string) 
   contents.setWindowOpenHandler(() => ({ action: 'deny' }));
   contents.on('will-attach-webview', (event) => event.preventDefault());
   contents.on('will-frame-navigate', (event) => {
-    const allowed = event.isMainFrame
-      ? isAppUrl(event.url)
-      : event.url.startsWith(`${PREVIEW_SCHEME}://`);
+    const allowed = event.isMainFrame ? isAppUrl(event.url) : event.url.startsWith(`${PREVIEW_SCHEME}://`);
     if (!allowed) event.preventDefault();
   });
 }

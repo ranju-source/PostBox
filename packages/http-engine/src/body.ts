@@ -44,9 +44,7 @@ export async function prepareBody(body: ResolvedBody): Promise<PreparedBody | un
       return textBody(graphqlPayload(body.query, body.variables), bodyContentType(body));
     case 'urlencoded': {
       const fields = body.fields.filter((row) => row.enabled && (row.key || row.value));
-      const encoded = new URLSearchParams(
-        fields.map((row): [string, string] => [row.key, row.value]),
-      ).toString();
+      const encoded = new URLSearchParams(fields.map((row): [string, string] => [row.key, row.value])).toString();
       return textBody(encoded, bodyContentType(body));
     }
     case 'binary': {

@@ -68,7 +68,9 @@ function CookieList() {
     const value = await window.postbox.cookies.reveal(keyOf(summary));
     setEditing({ cookie: { ...rest, value }, replaces: summary });
   };
-  const visible = cookies.filter((cookie) => `${cookie.domain} ${cookie.name}`.toLowerCase().includes(filter.toLowerCase()));
+  const visible = cookies.filter((cookie) =>
+    `${cookie.domain} ${cookie.name}`.toLowerCase().includes(filter.toLowerCase()),
+  );
   const domains = [...new Set(visible.map((cookie) => cookie.domain))];
 
   return (
@@ -116,7 +118,11 @@ function CookieList() {
                       <div className="flex items-start gap-2 font-mono">
                         <span className="selectable shrink-0 font-medium">{cookie.name}</span>
                         {cookie.hasValue && (
-                          <MaskedValue label={cookie.name} masked={MASK} reveal={() => window.postbox.cookies.reveal(keyOf(cookie))} />
+                          <MaskedValue
+                            label={cookie.name}
+                            masked={MASK}
+                            reveal={() => window.postbox.cookies.reveal(keyOf(cookie))}
+                          />
                         )}
                       </div>
                       <p className="text-muted-foreground text-[11px]">
@@ -132,7 +138,12 @@ function CookieList() {
                           .join(' · ')}
                       </p>
                     </div>
-                    <Button variant="ghost" size="icon-xs" aria-label={`Edit ${cookie.name}`} onClick={() => run(startEditing(cookie))}>
+                    <Button
+                      variant="ghost"
+                      size="icon-xs"
+                      aria-label={`Edit ${cookie.name}`}
+                      onClick={() => run(startEditing(cookie))}
+                    >
                       <Pencil />
                     </Button>
                     <Button
@@ -170,18 +181,20 @@ function CookieForm({ editing, onDone }: { editing: Editing; onDone: () => void 
     if (/[;\r\n]/.test(cookie.value)) return setError('A value cannot contain ";" or a line break.');
     if (!cookie.path.startsWith('/')) return setError('A path starts with "/".');
     const replaces = editing.replaces && keyOf(editing.replaces);
-    run(
-      window.postbox.cookies
-        .put({ cookie: { ...cookie, domain }, ...(replaces ? { replaces } : {}) })
-        .then(onDone),
-    );
+    run(window.postbox.cookies.put({ cookie: { ...cookie, domain }, ...(replaces ? { replaces } : {}) }).then(onDone));
   };
 
   return (
     <form onSubmit={save} className="space-y-4 text-[13px]">
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Domain">
-          <Input autoFocus aria-label="Domain" value={cookie.domain} placeholder="localhost" onChange={(e) => change({ domain: e.target.value })} />
+          <Input
+            autoFocus
+            aria-label="Domain"
+            value={cookie.domain}
+            placeholder="localhost"
+            onChange={(e) => change({ domain: e.target.value })}
+          />
         </Field>
         <Field label="Path">
           <Input aria-label="Path" value={cookie.path} onChange={(e) => change({ path: e.target.value })} />
@@ -190,7 +203,12 @@ function CookieForm({ editing, onDone }: { editing: Editing; onDone: () => void 
           <Input aria-label="Name" value={cookie.name} onChange={(e) => change({ name: e.target.value })} />
         </Field>
         <Field label="Value">
-          <Input aria-label="Value" value={cookie.value} spellCheck={false} onChange={(e) => change({ value: e.target.value })} />
+          <Input
+            aria-label="Value"
+            value={cookie.value}
+            spellCheck={false}
+            onChange={(e) => change({ value: e.target.value })}
+          />
         </Field>
         <Field label="Expires (empty for a session cookie)">
           <Input
@@ -203,7 +221,9 @@ function CookieForm({ editing, onDone }: { editing: Editing; onDone: () => void 
         <Field label="SameSite">
           <Select
             value={cookie.sameSite ?? 'unset'}
-            onValueChange={(value) => change({ sameSite: value === 'unset' ? null : (value as CookieRecord['sameSite']) })}
+            onValueChange={(value) =>
+              change({ sameSite: value === 'unset' ? null : (value as CookieRecord['sameSite']) })
+            }
           >
             <SelectTrigger aria-label="SameSite" className="w-full">
               <SelectValue />

@@ -60,11 +60,7 @@ function AvailableBody({ response }: { response: ResponseView }) {
 
   if (!loaded) return null;
   const views: [View, string][] = loaded.isText
-    ? [
-        ['pretty', 'Pretty'],
-        ['raw', 'Raw'],
-        ...(canPreview ? [['preview', 'Preview'] as [View, string]] : []),
-      ]
+    ? [['pretty', 'Pretty'], ['raw', 'Raw'], ...(canPreview ? [['preview', 'Preview'] as [View, string]] : [])]
     : [...(canPreview ? [['preview', 'Preview'] as [View, string]] : []), ['hex', 'Hex']];
   const view = chosen ?? views[0]![0];
 
@@ -105,7 +101,11 @@ function AvailableBody({ response }: { response: ResponseView }) {
               <Search />
             </Tool>
             {view !== 'hex' && (
-              <Tool label={wrap ? 'Stop wrapping long lines' : 'Wrap long lines'} pressed={wrap} onClick={() => setWrap(!wrap)}>
+              <Tool
+                label={wrap ? 'Stop wrapping long lines' : 'Wrap long lines'}
+                pressed={wrap}
+                onClick={() => setWrap(!wrap)}
+              >
                 <WrapText />
               </Tool>
             )}
@@ -151,7 +151,17 @@ async function openSearch(editor: EditorHandle | null): Promise<void> {
   await editor.getAction('actions.find')?.run();
 }
 
-function Tool({ label, pressed, onClick, children }: { label: string; pressed?: boolean; onClick: () => void; children: ReactNode }) {
+function Tool({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <Hint text={label}>
       <Button
@@ -169,7 +179,11 @@ function Tool({ label, pressed, onClick, children }: { label: string; pressed?: 
 }
 
 function Notice({ children }: { children: ReactNode }) {
-  return <p className="bg-muted/60 text-muted-foreground flex shrink-0 items-center gap-1 border-b px-3 py-1 text-[11px]">{children}</p>;
+  return (
+    <p className="bg-muted/60 text-muted-foreground flex shrink-0 items-center gap-1 border-b px-3 py-1 text-[11px]">
+      {children}
+    </p>
+  );
 }
 
 const LANGUAGES: Partial<Record<ContentKind, string>> = {
@@ -250,7 +264,14 @@ function HexView({ id, onReady }: { id: string; onReady: (editor: EditorHandle |
   return (
     <>
       {!dump.complete && <Notice>Showing the first 64 KB. Save the file to see the rest.</Notice>}
-      <CodeEditor label="Response bytes" readOnly wrap={false} value={dump.text} language="plaintext" onReady={onReady} />
+      <CodeEditor
+        label="Response bytes"
+        readOnly
+        wrap={false}
+        value={dump.text}
+        language="plaintext"
+        onReady={onReady}
+      />
     </>
   );
 }
@@ -268,7 +289,8 @@ function Preview({ response }: { response: ResponseView }) {
     <>
       <div className="bg-muted/60 text-muted-foreground flex shrink-0 items-center gap-2 border-b px-3 py-1 text-[11px]">
         <span className="flex-1">
-          Scripts and forms are blocked. {remote ? 'Remote images and styles are loaded.' : 'Nothing is loaded from the network.'}
+          Scripts and forms are blocked.{' '}
+          {remote ? 'Remote images and styles are loaded.' : 'Nothing is loaded from the network.'}
         </span>
         <Button variant="ghost" size="xs" aria-pressed={remote} onClick={() => setRemote(!remote)}>
           <Images /> {remote ? 'Block remote images and styles' : 'Load remote images and styles'}

@@ -41,10 +41,20 @@ function Centered({ children }: { children: ReactNode }) {
 /** A blank cancellation mark, waiting for its date. */
 function Postmark() {
   return (
-    <svg viewBox="0 0 120 48" className="text-muted-foreground/45 h-12" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+    <svg
+      viewBox="0 0 120 48"
+      className="text-muted-foreground/45 h-12"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      aria-hidden="true"
+    >
       <circle cx="26" cy="24" r="20" />
       <circle cx="26" cy="24" r="13" strokeDasharray="3 3" />
-      <path d="M50 12c8-5 14 5 22 0s14 5 22 0 12 3 18 0M50 24c8-5 14 5 22 0s14 5 22 0 12 3 18 0M50 36c8-5 14 5 22 0s14 5 22 0 12 3 18 0" strokeLinecap="round" />
+      <path
+        d="M50 12c8-5 14 5 22 0s14 5 22 0 12 3 18 0M50 24c8-5 14 5 22 0s14 5 22 0 12 3 18 0M50 36c8-5 14 5 22 0s14 5 22 0 12 3 18 0"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
@@ -127,7 +137,10 @@ function Summary({ response }: { response: ResponseView }) {
     <div
       aria-label="Response summary"
       role="group"
-      className={cn('selectable flex shrink-0 items-center gap-3 font-mono text-xs tabular-nums', isAlone && 'h-10 border-b px-3')}
+      className={cn(
+        'selectable flex shrink-0 items-center gap-3 font-mono text-xs tabular-nums',
+        isAlone && 'h-10 border-b px-3',
+      )}
     >
       {fromHistory && (
         <Hint text={`Saved response from ${new Date(sentAt).toLocaleString()}`}>

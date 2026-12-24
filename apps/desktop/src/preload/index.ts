@@ -17,9 +17,7 @@ function listen(event: EventName, listener: (value: unknown) => void): () => voi
 const calls = Object.fromEntries(
   Object.entries(CHANNELS).map(([group, methods]) => [
     group,
-    Object.fromEntries(
-      methods.map((method) => [method, (input: unknown) => call(`${group}:${method}`, input)]),
-    ),
+    Object.fromEntries(methods.map((method) => [method, (input: unknown) => call(`${group}:${method}`, input)])),
   ]),
 ) as unknown as ContractApi;
 

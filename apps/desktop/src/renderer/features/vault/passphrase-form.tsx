@@ -21,8 +21,20 @@ export function NewPassphraseForm({ onSubmit }: { onSubmit: (passphrase: string)
   };
   return (
     <form onSubmit={submit} className="space-y-2.5">
-      <Input type="password" aria-label="New passphrase" placeholder="New passphrase" value={first} onChange={(e) => setFirst(e.target.value)} />
-      <Input type="password" aria-label="Repeat passphrase" placeholder="Repeat passphrase" value={second} onChange={(e) => setSecond(e.target.value)} />
+      <Input
+        type="password"
+        aria-label="New passphrase"
+        placeholder="New passphrase"
+        value={first}
+        onChange={(e) => setFirst(e.target.value)}
+      />
+      <Input
+        type="password"
+        aria-label="Repeat passphrase"
+        placeholder="Repeat passphrase"
+        value={second}
+        onChange={(e) => setSecond(e.target.value)}
+      />
       {error && (
         <p role="alert" className="text-destructive text-xs">
           {error}

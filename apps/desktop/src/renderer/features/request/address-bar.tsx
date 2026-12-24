@@ -1,6 +1,7 @@
 import { maskUrl, methodProblem } from '@postbox/core';
 import { Check, ChevronDown, SendHorizontal, Square } from 'lucide-react';
 import { useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -41,7 +42,13 @@ export function AddressBar({ tab }: { tab: Tab }) {
           autoComplete="off"
           // Credentials in the address are readable only while it is being edited.
           value={isEditing ? url : maskUrl(url, query)}
-          onFocus={() => setIsEditing(true)}
+          onFocus={({ currentTarget }) => {
+            const { selectionStart, selectionEnd, value } = currentTarget;
+            const isAllSelected = value !== '' && selectionStart === 0 && selectionEnd === value.length;
+            flushSync(() => setIsEditing(true));
+            // Showing the real address would otherwise drop the selection that Tab makes.
+            if (isAllSelected) currentTarget.select();
+          }}
           onBlur={() => setIsEditing(false)}
           onChange={(event) => setUrl(tab.id, event.target.value)}
           className="placeholder:text-muted-foreground h-9.5 min-w-0 flex-1 bg-transparent px-3 font-mono text-[12.5px] outline-none placeholder:font-sans"

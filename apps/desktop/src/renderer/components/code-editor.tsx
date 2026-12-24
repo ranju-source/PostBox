@@ -16,7 +16,16 @@ interface CodeEditorProps {
   className?: string;
 }
 
-export function CodeEditor({ value, language, label, onChange, onReady, readOnly = false, wrap = true, className }: CodeEditorProps) {
+export function CodeEditor({
+  value,
+  language,
+  label,
+  onChange,
+  onReady,
+  readOnly = false,
+  wrap = true,
+  className,
+}: CodeEditorProps) {
   const container = useRef<HTMLDivElement>(null);
   const editor = useRef<EditorHandle | null>(null);
   const latest = useRef({ value, onChange, onReady });
@@ -76,5 +85,12 @@ export function CodeEditor({ value, language, label, onChange, onReady, readOnly
     if (editor.current && editor.current.getValue() !== value) editor.current.setValue(value);
   }, [value]);
 
-  return <div ref={container} aria-label={label} role="group" className={cn('min-h-0 min-w-0 flex-1 overflow-hidden', className)} />;
+  return (
+    <div
+      ref={container}
+      aria-label={label}
+      role="group"
+      className={cn('min-h-0 min-w-0 flex-1 overflow-hidden', className)}
+    />
+  );
 }

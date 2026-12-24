@@ -107,9 +107,7 @@ describe('bodies', () => {
         body: { mode: 'graphql', query: 'query($id: ID) { a(id: $id) }', variables },
       });
     const echo = await bodyJson<Echo>(await graphql('{"id": 12345678901234567890}'));
-    expect(echo.body).toBe(
-      '{"query":"query($id: ID) { a(id: $id) }","variables":{"id": 12345678901234567890}}',
-    );
+    expect(echo.body).toBe('{"query":"query($id: ID) { a(id: $id) }","variables":{"id": 12345678901234567890}}');
     expect((await graphql('{oops')).error?.kind).toBe('invalid-request');
     expect(JSON.parse((await bodyJson<Echo>(await graphql(''))).body)).not.toHaveProperty('variables');
   });

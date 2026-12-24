@@ -6,7 +6,15 @@ import { run } from '@/lib/notify';
 import type { ResponseView } from '../../../shared/ipc.ts';
 
 /** Shows a mask until the user asks for the value, which is fetched only then. */
-export function MaskedValue({ label, masked, reveal }: { label: string; masked: string; reveal: () => Promise<string> }) {
+export function MaskedValue({
+  label,
+  masked,
+  reveal,
+}: {
+  label: string;
+  masked: string;
+  reveal: () => Promise<string>;
+}) {
   const [shown, setShown] = useState<string | undefined>();
   const toggle = async () => setShown(shown === undefined ? await reveal() : undefined);
   return (
@@ -36,7 +44,10 @@ export function ResponseHeaders({ response }: { response: ResponseView }) {
       <tbody>
         {response.headers.map(({ name, value, revealable }, index) => (
           <tr key={index} className="border-b align-top">
-            <th scope="row" className="text-muted-foreground selectable w-1/3 max-w-72 px-3 py-1.5 text-left font-normal break-all">
+            <th
+              scope="row"
+              className="text-muted-foreground selectable w-1/3 max-w-72 px-3 py-1.5 text-left font-normal break-all"
+            >
               {name}
             </th>
             <td className="px-3 py-1.5">
@@ -65,9 +76,7 @@ export function formatExpiry(expiresAt: number | null): string {
 export function ResponseCookies({ response }: { response: ResponseView }) {
   if (response.cookies.length === 0) {
     return (
-      <Empty>
-        {response.fromHistory ? 'Cookies are not kept in the history.' : 'This response set no cookies.'}
-      </Empty>
+      <Empty>{response.fromHistory ? 'Cookies are not kept in the history.' : 'This response set no cookies.'}</Empty>
     );
   }
   return (
@@ -86,7 +95,9 @@ export function ResponseCookies({ response }: { response: ResponseView }) {
           <tr key={index} className="border-b align-top">
             <td className="selectable px-3 py-1.5 break-all">
               {cookie.name}
-              {cookie.rejected && <span className="text-tone-amber block font-sans text-[11px]">Not kept: {cookie.rejected}</span>}
+              {cookie.rejected && (
+                <span className="text-tone-amber block font-sans text-[11px]">Not kept: {cookie.rejected}</span>
+              )}
             </td>
             <td className="px-3 py-1.5">
               {cookie.hasValue ? (
@@ -103,7 +114,11 @@ export function ResponseCookies({ response }: { response: ResponseView }) {
             <td className="px-3 py-1.5">{cookie.path}</td>
             <td className="px-3 py-1.5 font-sans">{formatExpiry(cookie.expiresAt)}</td>
             <td className="px-3 py-1.5 font-sans">
-              {[cookie.secure && 'Secure', cookie.httpOnly && 'HttpOnly', cookie.sameSite && `SameSite=${cookie.sameSite}`]
+              {[
+                cookie.secure && 'Secure',
+                cookie.httpOnly && 'HttpOnly',
+                cookie.sameSite && `SameSite=${cookie.sameSite}`,
+              ]
                 .filter(Boolean)
                 .join(', ')}
             </td>

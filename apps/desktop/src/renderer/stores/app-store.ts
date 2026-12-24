@@ -37,7 +37,5 @@ export const useApp = create<AppState>()((set) => ({
 darkQuery.addEventListener('change', (event) => useApp.setState({ systemDark: event.matches }));
 
 export function useIsDark(): boolean {
-  return useApp(({ settings, systemDark }) =>
-    settings.theme === 'system' ? systemDark : settings.theme === 'dark',
-  );
+  return useApp(({ settings, systemDark }) => (settings.theme === 'system' ? systemDark : settings.theme === 'dark'));
 }

@@ -4,6 +4,7 @@ import { Split } from '@/components/split';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { ConsoleDrawer } from '@/features/console/console-drawer';
 import { CookieManager } from '@/features/cookies/cookie-manager';
+import { AddressBar } from '@/features/request/address-bar';
 import { RequestPane } from '@/features/request/request-pane';
 import { ResponsePane } from '@/features/response/response-pane';
 import { SettingsDialog } from '@/features/settings/settings-dialog';
@@ -55,28 +56,37 @@ function Workspace() {
   const tab = useActiveTab();
 
   useEffect(() => {
-    run(useTabs.getState().load().then(() => setLoaded(true)));
+    run(
+      useTabs
+        .getState()
+        .load()
+        .then(() => setLoaded(true)),
+    );
     run(useHistory.getState().refresh());
     return window.postbox.onMenu((command) => {
       const { open, close, activeId } = useTabs.getState();
       if (command === 'new-request') open();
-      else if (command === 'close-request') activeId && close(activeId);
-      else useApp.getState().openDialog(command);
+      else if (command === 'close-request') {
+        if (activeId) close(activeId);
+      } else useApp.getState().openDialog(command);
     });
   }, []);
 
   if (!loaded) return null;
   const panes = tab && (
-    <Split
-      key={settings.layout}
-      direction={settings.layout === 'below' ? 'column' : 'row'}
-      label="Resize request and response"
-      initial={0.45}
-      minFirst={settings.layout === 'below' ? 150 : 340}
-      minSecond={settings.layout === 'below' ? 120 : 340}
-      first={<RequestPane key={tab.id} tab={tab} />}
-      second={<ResponsePane key={tab.id} tab={tab} />}
-    />
+    <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+      <AddressBar key={tab.id} tab={tab} />
+      <Split
+        key={settings.layout}
+        direction={settings.layout === 'below' ? 'column' : 'row'}
+        label="Resize request and response"
+        initial={0.45}
+        minFirst={settings.layout === 'below' ? 110 : 340}
+        minSecond={settings.layout === 'below' ? 120 : 340}
+        first={<RequestPane key={tab.id} tab={tab} />}
+        second={<ResponsePane key={tab.id} tab={tab} />}
+      />
+    </div>
   );
   return (
     <div className="flex h-full flex-col">
@@ -92,7 +102,7 @@ function Workspace() {
                 initial={0.68}
                 minFirst={300}
                 minSecond={110}
-                first={<div className="flex min-h-0 min-w-0 flex-1">{panes}</div>}
+                first={panes}
                 second={<ConsoleDrawer />}
               />
             ) : (

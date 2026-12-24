@@ -1,0 +1,126 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Lint, types and tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+
+  unit:
+    name: Unit tests on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+
+  e2e:
+    name: End-to-end and security tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # Ubuntu otherwise blocks the Chromium sandbox, which these tests keep on.
+      - run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - run: xvfb-run --auto-servernum npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: e2e-results
+          path: apps/desktop/test-results
+
+  package:
+    name: Installer for ${{ matrix.name }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Linux x64, os: ubuntu-latest }
+          - { name: Windows x64, os: windows-latest }
+          - { name: macOS Apple silicon, os: macos-latest }
+          - { name: macOS Intel, os: macos-15-intel }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    env:
+      # Never pick up a certificate by accident: these builds are unsigned.
+      CSC_IDENTITY_AUTO_DISCOVERY: false
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+
+      - name: Install the app (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ./apps/desktop/release/*.deb
+          echo "POSTBOX_APP=/opt/Postbox/postbox" >> "$GITHUB_ENV"
+      - name: Install the app (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem apps/desktop/release/Postbox-*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S', '/D=C:\PostboxTest' -Wait
+          "POSTBOX_APP=C:\PostboxTest\Postbox.exe" >> $env:GITHUB_ENV
+      - name: Install the app (macOS)
+        if: runner.os == 'macOS'
+        run: |
+          hdiutil attach apps/desktop/release/*.dmg -mountpoint /tmp/postbox-dmg -nobrowse -quiet
+          cp -R /tmp/postbox-dmg/Postbox.app /Applications/
+          hdiutil detach /tmp/postbox-dmg -quiet
+          codesign --verify --deep --strict /Applications/Postbox.app
+          echo "POSTBOX_APP=/Applications/Postbox.app/Contents/MacOS/Postbox" >> "$GITHUB_ENV"
+
+      - name: Check the installed app
+        run: ${{ runner.os == 'Linux' && 'xvfb-run --auto-servernum ' || '' }}npm run test:packaged
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: postbox-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            apps/desktop/release/*.dmg
+            apps/desktop/release/*.exe
+            apps/desktop/release/*.AppImage
+            apps/desktop/release/*.deb
+          if-no-files-found: error
+          retention-days: 14

@@ -18,8 +18,7 @@ export function nextStep(from: URL, method: string, status: number, location: st
   const url = new URL(location, from);
   const upper = method.toUpperCase();
   const becomesGet =
-    (status === 303 && upper !== 'GET' && upper !== 'HEAD') ||
-    ((status === 301 || status === 302) && upper === 'POST');
+    (status === 303 && upper !== 'GET' && upper !== 'HEAD') || ((status === 301 || status === 302) && upper === 'POST');
   return {
     url,
     method: becomesGet ? 'GET' : method,

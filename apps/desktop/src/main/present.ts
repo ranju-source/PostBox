@@ -1,3 +1,4 @@
+import { STATUS_CODES } from 'node:http';
 import {
   createMasker,
   formatBytes,
@@ -111,7 +112,7 @@ export function presentHistory(id: string, detail: HistoryDetail): ResponseView 
     method: detail.method,
     url: detail.url,
     status: detail.status ?? undefined,
-    statusText: '',
+    statusText: STATUS_CODES[detail.status ?? 0] ?? '',
     headers: detail.responseHeaders.map(([name, value]) => ({ name, value, revealable: false })),
     cookies: [],
     timings: detail.timings,
@@ -130,9 +131,7 @@ export async function presentConsole(
   masked: MaskedExecution,
 ): Promise<ConsoleEntry> {
   const { masker } = masked;
-  const secretHeaders = new Set(
-    request.headers.filter(isSecretHeaderRow).map((row) => row.key.trim().toLowerCase()),
-  );
+  const secretHeaders = new Set(request.headers.filter(isSecretHeaderRow).map((row) => row.key.trim().toLowerCase()));
   const last = result.hops.length - 1;
   const exchanges = await Promise.all(
     result.hops.map(async (hop, index) => {

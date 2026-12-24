@@ -89,8 +89,10 @@ export function servePreviews(session: Session, responses: ResponseRegistry): vo
       const { mime, charset, kind } = response.contentType;
       if (kind !== 'html' && kind !== 'image') throw new Error('Nothing to preview');
       const parts: Uint8Array<ArrayBuffer>[] = [new Uint8Array(await response.body.read())];
-      if (remote && kind === 'html' && response.url) {
-        parts.unshift(new TextEncoder().encode(`<!doctype html><base href="${escapeAttribute(response.url)}">`));
+      if (kind === 'html') {
+        // New windows are blocked, so links do nothing instead of leaving an empty preview.
+        const href = remote && response.url ? ` href="${escapeAttribute(response.url)}"` : '';
+        parts.unshift(new TextEncoder().encode(`<!doctype html><base target="_blank"${href}>`));
       }
       return new Response(new Blob(parts), {
         headers: {

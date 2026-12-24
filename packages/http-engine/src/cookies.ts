@@ -31,15 +31,10 @@ export class PersistentCookieJar {
   list(): CookieRecord[] {
     const now = Date.now();
     return this.#jar
-      .serializeSync()!
+      .serializeSync()
       .cookies.map((serialized) => fromCookie(Cookie.fromJSON(serialized)!))
       .filter((cookie) => cookie.expiresAt === null || cookie.expiresAt > now)
-      .sort(
-        (a, b) =>
-          a.domain.localeCompare(b.domain) ||
-          a.name.localeCompare(b.name) ||
-          a.path.localeCompare(b.path),
-      );
+      .sort((a, b) => a.domain.localeCompare(b.domain) || a.name.localeCompare(b.name) || a.path.localeCompare(b.path));
   }
 
   put(record: CookieRecord): void {
@@ -114,8 +109,7 @@ function fromCookie(cookie: Cookie): CookieRecord {
     expiresAt: expiry === undefined || expiry === Infinity ? null : Math.max(0, expiry),
     secure: cookie.secure,
     httpOnly: cookie.httpOnly,
-    sameSite:
-      sameSite === 'strict' || sameSite === 'lax' || sameSite === 'none' ? sameSite : null,
+    sameSite: sameSite === 'strict' || sameSite === 'lax' || sameSite === 'none' ? sameSite : null,
     hostOnly: cookie.hostOnly ?? true,
   };
 }

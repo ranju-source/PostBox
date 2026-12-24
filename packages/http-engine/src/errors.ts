@@ -12,8 +12,7 @@ const CERTIFICATE_ERRORS: Record<string, string> = {
   ERR_TLS_CERT_ALTNAME_INVALID: "The server's certificate is for a different host name.",
 };
 
-const SSL_HINT =
-  'If you trust this server, turn off "Verify SSL certificate" in the request settings.';
+const SSL_HINT = 'If you trust this server, turn off "Verify SSL certificate" in the request settings.';
 
 interface CodedError extends Error {
   code?: string;

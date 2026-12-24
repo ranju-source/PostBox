@@ -71,10 +71,7 @@ export class HttpEngine {
   }
 
   /** Never rejects: every failure is described in `error`, with whatever was received before it. */
-  async execute(
-    request: ResolvedRequest,
-    options: { signal?: AbortSignal } = {},
-  ): Promise<EngineResult> {
+  async execute(request: ResolvedRequest, options: { signal?: AbortSignal } = {}): Promise<EngineResult> {
     const startedAt = performance.now();
     const result: EngineResult = {
       hops: [],
@@ -125,7 +122,7 @@ export class HttpEngine {
     result.sizes.requestBody = body?.length ?? 0;
 
     // One set of connections per send keeps SSL settings apart and makes cancelling final.
-    let connection: ConnectionTimings = {};
+    let connection: ConnectionTimings;
     const agent = new Agent({
       allowH2: false,
       connect: createConnector({
@@ -159,8 +156,7 @@ export class HttpEngine {
           result.cookies.push(...this.#options.cookies.receive(url, valuesOf(response.headers, 'set-cookie')));
 
           const location = valuesOf(response.headers, 'location')[0];
-          const follow =
-            request.settings.followRedirects && isRedirect(response.status) && location !== undefined;
+          const follow = request.settings.followRedirects && isRedirect(response.status) && location !== undefined;
           if (!follow) {
             await this.#receive(result, response, method);
             hop.timings.download = performance.now() - respondedAt;
@@ -200,10 +196,7 @@ export class HttpEngine {
     };
     result.response = received;
     result.sizes.responseHeaders = headerSize(response);
-    const collector = new BodyCollector(
-      this.#options.tempDir,
-      this.#options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES,
-    );
+    const collector = new BodyCollector(this.#options.tempDir, this.#options.maxBodyBytes ?? DEFAULT_MAX_BODY_BYTES);
     response.stream.on('data', (chunk: Buffer) => (result.sizes.transferred += chunk.length));
     const encoding = valuesOf(response.headers, 'content-encoding').join(',');
     const hasBody = method.toUpperCase() !== 'HEAD' && ![204, 304].includes(response.status);
@@ -236,9 +229,7 @@ export class HttpEngine {
     const saved = this.#options.cookies.forUrl(url);
     if (saved.length === 0) return headers;
     const typed = headers.filter((header) => header.name.toLowerCase() === 'cookie');
-    const typedNames = new Set(
-      typed.flatMap((h) => h.value.split(';').map((pair) => pair.split('=', 1)[0]!.trim())),
-    );
+    const typedNames = new Set(typed.flatMap((h) => h.value.split(';').map((pair) => pair.split('=', 1)[0]!.trim())));
     const value = [
       ...typed.map((header) => header.value),
       ...saved.filter(([name]) => !typedNames.has(name)).map(([name, v]) => `${name}=${v}`),
@@ -250,11 +241,7 @@ export class HttpEngine {
   }
 }
 
-function collectHeaders(
-  request: ResolvedRequest,
-  url: URL,
-  body: PreparedBody | undefined,
-): OutgoingHeader[] {
+function collectHeaders(request: ResolvedRequest, url: URL, body: PreparedBody | undefined): OutgoingHeader[] {
   const headers: OutgoingHeader[] = [];
   for (const row of request.headers) {
     if (!row.enabled) continue;
@@ -274,7 +261,12 @@ function collectHeaders(
   // A multipart type without a boundary cannot be read by any server.
   const boundary = /boundary=\S+/.exec(body?.contentType ?? '')?.[0];
   for (const header of headers) {
-    if (boundary && /^content-type$/i.test(header.name) && /^multipart\//i.test(header.value) && !/boundary=/i.test(header.value)) {
+    if (
+      boundary &&
+      /^content-type$/i.test(header.name) &&
+      /^multipart\//i.test(header.value) &&
+      !/boundary=/i.test(header.value)
+    ) {
       header.value += `; ${boundary}`;
     }
   }
@@ -342,7 +334,7 @@ function dispatch(
       {
         origin: url.origin,
         path: url.pathname + url.search,
-        method: method as Dispatcher.HttpMethod,
+        method: method,
         headers: flat,
         body: body && body.length > 0 ? body.open() : null,
         headersTimeout: 0,

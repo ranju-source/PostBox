@@ -46,7 +46,7 @@ export function BodyEditor({ tab }: { tab: Tab }) {
   const change = (next: RequestBody) => edit(tab.id, { body: next });
   return (
     <>
-      <div className="flex h-10 shrink-0 items-center gap-2 border-b px-2">
+      <div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b px-2 py-1">
         <div role="radiogroup" aria-label="Body type" className="bg-muted flex rounded-md p-0.5">
           {MODES.map(([mode, name]) => (
             <button
@@ -56,7 +56,7 @@ export function BodyEditor({ tab }: { tab: Tab }) {
               aria-checked={body.mode === mode}
               onClick={() => setBodyMode(tab.id, mode)}
               className={cn(
-                'focus-visible:ring-ring/60 rounded-sm px-2.5 py-1 text-xs outline-none focus-visible:ring-2',
+                'focus-visible:ring-ring/60 rounded-sm px-2.5 py-1 text-xs whitespace-nowrap outline-none focus-visible:ring-2',
                 body.mode === mode ? 'bg-card shadow-xs' : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -71,7 +71,13 @@ export function BodyEditor({ tab }: { tab: Tab }) {
   );
 }
 
-function RawTools({ body, onChange }: { body: Extract<RequestBody, { mode: 'raw' }>; onChange: (body: RequestBody) => void }) {
+function RawTools({
+  body,
+  onChange,
+}: {
+  body: Extract<RequestBody, { mode: 'raw' }>;
+  onChange: (body: RequestBody) => void;
+}) {
   const beautify = () => {
     const text = body.language === 'xml' ? formatXml(body.text) : formatJson(body.text);
     if (text === undefined) toast.error('This is not valid JSON, so it cannot be formatted.');
@@ -79,7 +85,10 @@ function RawTools({ body, onChange }: { body: Extract<RequestBody, { mode: 'raw'
   };
   return (
     <>
-      <Select value={body.language} onValueChange={(language) => onChange({ ...body, language: language as RawLanguage })}>
+      <Select
+        value={body.language}
+        onValueChange={(language) => onChange({ ...body, language: language as RawLanguage })}
+      >
         <SelectTrigger size="sm" aria-label="Language" className="h-7! text-xs">
           <SelectValue />
         </SelectTrigger>
@@ -118,10 +127,20 @@ function BodyContent({ body, onChange }: { body: RequestBody; onChange: (body: R
       return (
         <div className="flex min-h-0 flex-1 divide-x">
           <EditorColumn title="Query">
-            <CodeEditor label="GraphQL query" value={body.query} language="graphql" onChange={(query) => onChange({ ...body, query })} />
+            <CodeEditor
+              label="GraphQL query"
+              value={body.query}
+              language="graphql"
+              onChange={(query) => onChange({ ...body, query })}
+            />
           </EditorColumn>
           <EditorColumn title="Variables (JSON)">
-            <CodeEditor label="GraphQL variables" value={body.variables} language="json" onChange={(variables) => onChange({ ...body, variables })} />
+            <CodeEditor
+              label="GraphQL variables"
+              value={body.variables}
+              language="json"
+              onChange={(variables) => onChange({ ...body, variables })}
+            />
           </EditorColumn>
         </div>
       );
@@ -155,7 +174,15 @@ function EditorColumn({ title, children }: { title: string; children: ReactNode 
 }
 
 /** Accepts files dropped from the desktop. */
-function DropArea({ onFiles, className, children }: { onFiles: (files: FileRef[]) => void; className?: string; children: ReactNode }) {
+function DropArea({
+  onFiles,
+  className,
+  children,
+}: {
+  onFiles: (files: FileRef[]) => void;
+  className?: string;
+  children: ReactNode;
+}) {
   const [isOver, setIsOver] = useState(false);
   return (
     <div
@@ -185,7 +212,10 @@ function BinaryBody({ file, onChange }: { file: FileRef | null; onChange: (file:
     if (picked) onChange(picked);
   };
   return (
-    <DropArea onFiles={(files) => onChange(files[0]!)} className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6">
+    <DropArea
+      onFiles={(files) => onChange(files[0]!)}
+      className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 p-6"
+    >
       {file ? (
         <>
           <FileChip file={file} onRemove={() => onChange(null)} />

@@ -1,6 +1,7 @@
 {
   "name": "@postbox/desktop",
   "productName": "Postbox",
+  "desktopName": "postbox.desktop",
   "version": "0.1.0",
   "private": true,
   "description": "Local-first desktop API client",
@@ -34,7 +35,7 @@
     "@vitejs/plugin-react": "^6.4.0",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
-    "electron": "^45.8.2",
+    "electron": "45.8.2",
     "electron-builder": "^26.18.0",
     "electron-vite": "^6.0.0",
     "js-beautify": "^2.0.3",

@@ -104,7 +104,8 @@ function SecretProtection() {
     return (
       <div className="flex items-center justify-between gap-6 py-2.5">
         <p className="text-muted-foreground text-xs">
-          Not saved. Tokens, cookies and bodies are forgotten when you quit, because this computer has no secure key store.
+          Not saved. Tokens, cookies and bodies are forgotten when you quit, because this computer has no secure key
+          store.
         </p>
         <Button variant="outline" size="sm" onClick={() => setIsSettingUp(true)}>
           Set a passphrase

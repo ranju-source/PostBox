@@ -111,7 +111,9 @@ function HistoryRow({ entry }: { entry: HistorySummary }) {
         onClick={open}
         className="hover:bg-accent focus-visible:ring-ring/60 flex w-full items-start gap-2 rounded-md px-2 py-1.5 text-left outline-none focus-visible:ring-2"
       >
-        <span className={cn('w-11 shrink-0 truncate pt-px font-mono text-[10.5px] font-semibold', methodTone(entry.method))}>
+        <span
+          className={cn('w-11 shrink-0 truncate pt-px font-mono text-[10.5px] font-semibold', methodTone(entry.method))}
+        >
           {entry.method}
         </span>
         <span className="min-w-0 flex-1">
@@ -120,7 +122,9 @@ function HistoryRow({ entry }: { entry: HistorySummary }) {
             {host || 'No address'} · {timeFormat.format(entry.sentAt)}
           </span>
         </span>
-        <span className={cn('pt-px font-mono text-[11px] tabular-nums group-hover:opacity-0', statusTone(entry.status))}>
+        <span
+          className={cn('pt-px font-mono text-[11px] tabular-nums group-hover:opacity-0', statusTone(entry.status))}
+        >
           {entry.status ?? 'failed'}
         </span>
       </button>

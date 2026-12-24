@@ -30,9 +30,7 @@ export function Split({ direction, first, second, initial, minFirst, minSecond, 
   const onPointerMove = (event: PointerEvent<HTMLDivElement>) => {
     if (!event.currentTarget.hasPointerCapture(event.pointerId)) return;
     const box = container.current!.getBoundingClientRect();
-    resizeTo(
-      isRow ? (event.clientX - box.left) / box.width : (event.clientY - box.top) / box.height,
-    );
+    resizeTo(isRow ? (event.clientX - box.left) / box.width : (event.clientY - box.top) / box.height);
   };
   const onKeyDown = (event: KeyboardEvent) => {
     const step = { ArrowLeft: -0.03, ArrowUp: -0.03, ArrowRight: 0.03, ArrowDown: 0.03 }[event.key];

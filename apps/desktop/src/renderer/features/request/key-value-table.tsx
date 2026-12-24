@@ -54,11 +54,20 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
           ))}
         </datalist>
       )}
-      <div role="row" className="text-muted-foreground grid grid-cols-[2.25rem_minmax(8rem,2fr)_minmax(10rem,3fr)_minmax(6rem,2fr)_4.25rem] border-b text-[11px]">
+      <div
+        role="row"
+        className="text-muted-foreground grid grid-cols-[2.25rem_minmax(5rem,2fr)_minmax(7rem,3fr)_minmax(3.5rem,2fr)_4.25rem] border-b text-[11px]"
+      >
         <span role="columnheader" aria-label="Enabled" />
-        <span role="columnheader" className="px-2.5 py-1.5">Name</span>
-        <span role="columnheader" className="px-2.5 py-1.5">Value</span>
-        <span role="columnheader" className="px-2.5 py-1.5">Description</span>
+        <span role="columnheader" className="px-2.5 py-1.5">
+          Name
+        </span>
+        <span role="columnheader" className="px-2.5 py-1.5">
+          Value
+        </span>
+        <span role="columnheader" className="px-2.5 py-1.5">
+          Description
+        </span>
         <span role="columnheader" aria-label="Actions" />
       </div>
       {visible.map((row, index) => {
@@ -71,7 +80,7 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
           <div key={row.id} role="row" className="group border-b">
             <div
               className={cn(
-                'grid grid-cols-[2.25rem_minmax(8rem,2fr)_minmax(10rem,3fr)_minmax(6rem,2fr)_4.25rem] items-center',
+                'grid grid-cols-[2.25rem_minmax(5rem,2fr)_minmax(7rem,3fr)_minmax(3.5rem,2fr)_4.25rem] items-center',
                 !row.enabled && 'opacity-50',
               )}
             >
@@ -151,18 +160,38 @@ export function KeyValueTable<Row extends TableRow>(props: KeyValueTableProps<Ro
   );
 }
 
-function SecretToggle({ label, forced, isSecret, onToggle }: { label: string; forced: boolean; isSecret: boolean; onToggle: () => void }) {
+function SecretToggle({
+  label,
+  forced,
+  isSecret,
+  onToggle,
+}: {
+  label: string;
+  forced: boolean;
+  isSecret: boolean;
+  onToggle: () => void;
+}) {
   if (forced) {
     return (
       <Hint text="Treated as a secret because of its name: encrypted when saved, hidden in the console and history.">
-        <span className="text-primary flex size-6 items-center justify-center" aria-label={`${label} is secret`} role="img">
+        <span
+          className="text-primary flex size-6 items-center justify-center"
+          aria-label={`${label} is secret`}
+          role="img"
+        >
           <Lock className="size-3" />
         </span>
       </Hint>
     );
   }
   return (
-    <Hint text={isSecret ? 'Secret. Click to treat it as ordinary text.' : 'Treat as a secret: encrypted when saved, hidden in the console and history.'}>
+    <Hint
+      text={
+        isSecret
+          ? 'Secret. Click to treat it as ordinary text.'
+          : 'Treat as a secret: encrypted when saved, hidden in the console and history.'
+      }
+    >
       <Button
         variant="ghost"
         size="icon-xs"

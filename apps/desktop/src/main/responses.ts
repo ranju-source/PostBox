@@ -1,10 +1,4 @@
-import {
-  looksLikeText,
-  parseContentType,
-  type ContentType,
-  type CookieRecord,
-  type HeaderPair,
-} from '@postbox/core';
+import { looksLikeText, parseContentType, type ContentType, type CookieRecord, type HeaderPair } from '@postbox/core';
 import type { ResponseBody } from '@postbox/http-engine';
 
 export interface OpenResponse {
@@ -54,9 +48,7 @@ export class ResponseRegistry {
     const bytes = await body.read(0, Math.min(maxBytes, body.size));
     const { kind, charset } = this.get(id).contentType;
     const isText =
-      kind === 'binary' || kind === 'image'
-        ? looksLikeText(bytes.subarray(0, 4096)) && kind !== 'image'
-        : true;
+      kind === 'binary' || kind === 'image' ? looksLikeText(bytes.subarray(0, 4096)) && kind !== 'image' : true;
     return {
       text: isText ? decode(bytes, charset) : '',
       complete: bytes.length === body.size,
@@ -90,9 +82,7 @@ export function hexDump(bytes: Buffer): string {
     const hex = [...row].map((byte) => byte.toString(16).padStart(2, '0'));
     const left = hex.slice(0, 8).join(' ').padEnd(23);
     const right = hex.slice(8).join(' ').padEnd(23);
-    const ascii = [...row]
-      .map((byte) => (byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : '.'))
-      .join('');
+    const ascii = [...row].map((byte) => (byte >= 0x20 && byte < 0x7f ? String.fromCharCode(byte) : '.')).join('');
     lines.push(`${offset.toString(16).padStart(8, '0')}  ${left}  ${right}  ${ascii}`);
   }
   return lines.join('\n');

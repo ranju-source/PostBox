@@ -1,4 +1,14 @@
-import { Columns2, KeyRound, Moon, PanelLeft, Rows2, ShieldCheck, Sun, TerminalSquare, TriangleAlert } from 'lucide-react';
+import {
+  Columns2,
+  KeyRound,
+  Moon,
+  PanelLeft,
+  Rows2,
+  ShieldCheck,
+  Sun,
+  TerminalSquare,
+  TriangleAlert,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Hint } from '@/components/hint';
 import { cn } from '@/lib/utils';
@@ -31,7 +41,13 @@ export function StatusBar() {
       </BarButton>
       <span className="flex-1" />
       <BarButton label="How saved secrets are protected" onClick={() => openDialog('settings')}>
-        {vault === 'session' ? <TriangleAlert className="text-tone-amber" /> : vault === 'passphrase' ? <KeyRound /> : <ShieldCheck />}
+        {vault === 'session' ? (
+          <TriangleAlert className="text-tone-amber" />
+        ) : vault === 'passphrase' ? (
+          <KeyRound />
+        ) : (
+          <ShieldCheck />
+        )}
         <span>{vault === 'session' ? 'Secrets are not saved' : 'Secrets encrypted'}</span>
       </BarButton>
       <BarButton
@@ -50,7 +66,17 @@ export function StatusBar() {
   );
 }
 
-function BarButton({ label, pressed, onClick, children }: { label: string; pressed?: boolean; onClick: () => void; children: ReactNode }) {
+function BarButton({
+  label,
+  pressed,
+  onClick,
+  children,
+}: {
+  label: string;
+  pressed?: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <Hint text={label} side="top">
       <button

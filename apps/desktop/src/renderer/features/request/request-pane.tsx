@@ -2,7 +2,6 @@ import type { KeyValue, RequestDefinition } from '@postbox/core';
 import { TriangleAlert } from 'lucide-react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useTabs, type RequestSection, type Tab } from '@/stores/tabs-store';
-import { AddressBar } from './address-bar.tsx';
 import { BodyEditor } from './body-editor.tsx';
 import { HeadersEditor } from './headers-editor.tsx';
 import { ParamsEditor } from './params-editor.tsx';
@@ -13,9 +12,11 @@ export function RequestPane({ tab }: { tab: Tab }) {
   const { request } = tab;
   return (
     <section aria-label="Request" className="flex min-h-0 min-w-0 flex-1 flex-col gap-2">
-      <AddressBar tab={tab} />
       {tab.incomplete && (
-        <p role="status" className="bg-tone-amber/10 text-tone-amber flex items-center gap-2 rounded-md px-3 py-1.5 text-xs">
+        <p
+          role="status"
+          className="bg-tone-amber/10 text-tone-amber flex items-center gap-2 rounded-md px-3 py-1.5 text-xs"
+        >
           <TriangleAlert className="size-3.5 shrink-0" />
           Secret values and the body of this request were not saved. Enter them again before sending.
         </p>
@@ -48,7 +49,17 @@ export function RequestPane({ tab }: { tab: Tab }) {
   );
 }
 
-function SectionTab({ value, label, count = 0, dot = false }: { value: RequestSection; label: string; count?: number; dot?: boolean }) {
+function SectionTab({
+  value,
+  label,
+  count = 0,
+  dot = false,
+}: {
+  value: RequestSection;
+  label: string;
+  count?: number;
+  dot?: boolean;
+}) {
   return (
     <TabsTrigger value={value} className="flex-none px-2.5 text-xs">
       {label}

@@ -26,9 +26,7 @@ export class SecretStore {
     const { ciphertext, nonce, tag } = this.#vault.encrypt(Buffer.from(value, 'utf8'), contextOf(id));
     const now = Date.now();
     this.#db
-      .prepare(
-        'INSERT INTO secrets (id, ciphertext, nonce, tag, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)',
-      )
+      .prepare('INSERT INTO secrets (id, ciphertext, nonce, tag, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)')
       .run(id, ciphertext, nonce, tag, now, now);
     return id;
   }

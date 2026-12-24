@@ -83,7 +83,12 @@ function TabItem({ tab, index, isActive, dragged, onDrag }: TabItemProps) {
         onClick={() => activate(tab.id)}
         className="focus-visible:ring-ring/60 flex h-full min-w-0 flex-1 items-center gap-2 rounded-md pl-3 text-left outline-none focus-visible:ring-2"
       >
-        <span className={cn('max-w-14 shrink-0 truncate font-mono text-[10.5px] font-semibold', methodTone(tab.request.method))}>
+        <span
+          className={cn(
+            'max-w-14 shrink-0 truncate font-mono text-[10.5px] font-semibold',
+            methodTone(tab.request.method),
+          )}
+        >
           {tab.request.method}
         </span>
         <span className={cn('truncate text-xs', !isActive && 'text-muted-foreground')}>{title}</span>
@@ -105,8 +110,14 @@ function TabItem({ tab, index, isActive, dragged, onDrag }: TabItemProps) {
 }
 
 function tabTitle({ request }: Tab): string {
-  const address = request.url.trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[?#]/)[0]!;
+  const address = request.url
+    .trim()
+    .replace(/^[a-z][a-z0-9+.-]*:\/\//i, '')
+    .split(/[?#]/)[0]!;
   if (address === '') return 'New request';
-  const segments = address.slice(address.lastIndexOf('@') + 1).split('/').filter(Boolean);
+  const segments = address
+    .slice(address.lastIndexOf('@') + 1)
+    .split('/')
+    .filter(Boolean);
   return segments.length > 1 ? segments.slice(1).join('/') : (segments[0] ?? 'New request');
 }

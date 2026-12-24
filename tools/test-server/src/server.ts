@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import http, { type IncomingMessage, type ServerResponse } from 'node:http';
+import http, { type IncomingHttpHeaders, type IncomingMessage, type ServerResponse } from 'node:http';
 import https from 'node:https';
 import type { AddressInfo } from 'node:net';
 import { promisify } from 'node:util';
@@ -23,6 +23,7 @@ const PIXEL = Buffer.from(
 export interface RecordedRequest {
   method: string;
   url: string;
+  headers: IncomingHttpHeaders;
   rawHeaders: string[];
 }
 
@@ -61,7 +62,12 @@ export async function startTestServer(options: TestServerOptions = {}): Promise<
 
   const handler = (req: IncomingMessage, res: ServerResponse) => {
     const target = req.url ?? '/';
-    requests.push({ method: req.method ?? '', url: target, rawHeaders: req.rawHeaders });
+    // Editors and cloud machines probe new local ports this way. No test sends it.
+    if (req.method === 'HEAD' && target === '/') {
+      res.writeHead(204).end();
+      return;
+    }
+    requests.push({ method: req.method ?? '', url: target, headers: req.headers, rawHeaders: req.rawHeaders });
     log(`${req.method} ${target}`);
     res.on('close', () => {
       if (!res.writableFinished) {
@@ -175,11 +181,7 @@ const wait = (ms: number, res: ServerResponse) =>
     res.on('close', done);
   });
 
-async function route(
-  req: IncomingMessage,
-  res: ServerResponse,
-  log: (line: string) => void,
-): Promise<void> {
+async function route(req: IncomingMessage, res: ServerResponse, log: (line: string) => void): Promise<void> {
   const url = new URL(req.url ?? '/', 'http://localhost');
   const [, name = '', argument = ''] = url.pathname.split('/');
   const query = url.searchParams;
@@ -210,7 +212,10 @@ async function route(
       return sendJson(res, 200, {
         service: 'postbox-test-server',
         ok: true,
-        items: [{ id: 1, name: 'First' }, { id: 2, name: 'Second' }],
+        items: [
+          { id: 1, name: 'First' },
+          { id: 2, name: 'Second' },
+        ],
       });
     case 'precise-json':
       res.writeHead(200, { 'Content-Type': 'application/json' });

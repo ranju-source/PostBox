@@ -90,9 +90,7 @@ describe('path variables', () => {
   it('fills in and escapes values, and leaves empty ones as typed', () => {
     const url = 'localhost:3000/users/:id/files/:file';
     const pathVariables = [createKeyValue('id', 'a/b c'), createKeyValue('file')];
-    expect(buildUrl({ url, pathVariables }).href).toBe(
-      'http://localhost:3000/users/a%2Fb%20c/files/:file',
-    );
+    expect(buildUrl({ url, pathVariables }).href).toBe('http://localhost:3000/users/a%2Fb%20c/files/:file');
   });
 });
 
@@ -104,12 +102,9 @@ describe('buildUrl', () => {
     expect(build('https://example.test').href).toBe('https://example.test/');
   });
 
-  it.each(['', 'http://', 'ftp://files.test', 'http://a b/', 'file:///etc/passwd'])(
-    'refuses %j',
-    (url) => {
-      expect(() => build(url)).toThrow();
-    },
-  );
+  it.each(['', 'http://', 'ftp://files.test', 'http://a b/', 'file:///etc/passwd'])('refuses %j', (url) => {
+    expect(() => build(url)).toThrow();
+  });
 });
 
 describe('hiding secrets in addresses', () => {

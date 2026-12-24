@@ -101,9 +101,7 @@ const PATH_VARIABLE = /(?<=\/):([A-Za-z_][\w-]*)(?=\/|$)/g;
 function splitPath(base: string): { origin: string; path: string } {
   const scheme = SCHEME.exec(base)?.[0] ?? '';
   const slash = base.indexOf('/', scheme.length);
-  return slash === -1
-    ? { origin: base, path: '' }
-    : { origin: base.slice(0, slash), path: base.slice(slash) };
+  return slash === -1 ? { origin: base, path: '' } : { origin: base.slice(0, slash), path: base.slice(slash) };
 }
 
 export function pathVariableNames(url: string): string[] {
@@ -146,20 +144,14 @@ export function buildUrl(request: Pick<ResolvedRequest, 'url' | 'pathVariables'>
     throw new InvalidRequestError(`"${maskUrl(typed)}" is not a valid URL.`);
   }
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-    throw new InvalidRequestError(
-      `Postbox can send http and https requests, not "${url.protocol.slice(0, -1)}".`,
-    );
+    throw new InvalidRequestError(`Postbox can send http and https requests, not "${url.protocol.slice(0, -1)}".`);
   }
   return url;
 }
 
 export const MASK = '••••••';
 
-function rewriteSecrets(
-  url: string,
-  rows: readonly KeyValue[],
-  replacement: string,
-): { text: string; found: boolean } {
+function rewriteSecrets(url: string, rows: readonly KeyValue[], replacement: string): { text: string; found: boolean } {
   const secretKeys = new Set(rows.filter(isSecretFieldRow).map((row) => row.key));
   const { base, query, hash } = splitUrl(url);
   let found = false;
@@ -190,10 +182,7 @@ export function maskUrl(url: string, rows: readonly KeyValue[] = []): string {
   return rewriteSecrets(url, rows, MASK).text;
 }
 
-export function blankUrlSecrets(
-  url: string,
-  rows: readonly KeyValue[],
-): { url: string; hasSecrets: boolean } {
+export function blankUrlSecrets(url: string, rows: readonly KeyValue[]): { url: string; hasSecrets: boolean } {
   const { text, found } = rewriteSecrets(url, rows, '');
   return { url: text, hasSecrets: found };
 }

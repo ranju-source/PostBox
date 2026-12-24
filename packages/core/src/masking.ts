@@ -1,9 +1,5 @@
 import type { HeaderPair } from './headers.ts';
-import {
-  isSecretFieldRow,
-  isSecretHeaderRow,
-  type ResolvedRequest,
-} from './request.ts';
+import { isSecretFieldRow, isSecretHeaderRow, type ResolvedRequest } from './request.ts';
 import { isSensitiveHeader } from './secret-names.ts';
 import { MASK, urlSecretValues } from './url.ts';
 
@@ -92,9 +88,7 @@ export function maskHeaders(
 ): HeaderPair[] {
   return headers.map(([name, value]) => [
     name,
-    isSensitiveHeader(name) || secretNames.has(name.toLowerCase())
-      ? maskHeaderValue(name, value)
-      : masker(value),
+    isSensitiveHeader(name) || secretNames.has(name.toLowerCase()) ? maskHeaderValue(name, value) : masker(value),
   ]);
 }
 

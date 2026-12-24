@@ -8,8 +8,7 @@
     { "path": "packages/storage" },
     { "path": "packages/storage/tsconfig.test.json" },
     { "path": "tools/test-server" },
-    { "path": "apps/desktop/tsconfig.node.json" },
-    { "path": "apps/desktop/tsconfig.web.json" },
-    { "path": "apps/desktop/tsconfig.test.json" }
+    { "path": "tools/lint" },
+    { "path": "apps/desktop" }
   ]
 }
