@@ -78,8 +78,9 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 40
     env:
-      # Never pick up a certificate by accident: these builds are unsigned.
-      CSC_IDENTITY_AUTO_DISCOVERY: false
+      # Apple silicon needs at least the ad hoc signature, which electron-builder skips in pull
+      # requests by default. It uses no certificate, so there is nothing a pull request could take.
+      CSC_FOR_PULL_REQUEST: true
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
