@@ -102,6 +102,7 @@ test('stops a slow request at once', async ({ postbox, server }) => {
   await expect(postbox.response.getByRole('alert')).toContainText(/cancel/i);
   expect(Date.now() - before).toBeLessThan(2000);
   await expect.poll(() => server.aborted.length).toBe(1);
+  await expect(postbox.page.getByRole('button', { name: /slow.*cancelled/ })).toBeVisible();
 });
 
 test('stops at the time limit', async ({ postbox, server }) => {

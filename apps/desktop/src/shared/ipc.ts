@@ -102,7 +102,7 @@ const historySummarySchema = z.object({
   url: z.string(),
   status: z.number().nullable(),
   durationMs: z.number(),
-  failed: z.boolean(),
+  problem: z.enum(['cancelled', 'failed']).nullable(),
 });
 export type HistorySummary = z.infer<typeof historySummarySchema>;
 

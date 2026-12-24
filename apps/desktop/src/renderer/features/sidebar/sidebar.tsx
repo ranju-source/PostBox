@@ -123,9 +123,12 @@ function HistoryRow({ entry }: { entry: HistorySummary }) {
           </span>
         </span>
         <span
-          className={cn('pt-px font-mono text-[11px] tabular-nums group-hover:opacity-0', statusTone(entry.status))}
+          className={cn(
+            'pt-px font-mono text-[11px] tabular-nums group-hover:opacity-0',
+            !entry.status && entry.problem === 'cancelled' ? 'text-muted-foreground' : statusTone(entry.status),
+          )}
         >
-          {entry.status ?? 'failed'}
+          {entry.status ?? entry.problem}
         </span>
       </button>
       <Button

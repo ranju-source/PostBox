@@ -310,6 +310,14 @@ describe('history', () => {
     expect(urls('post ITEM_2')).toEqual(['https://x.test/item_2']);
     expect(urls('item%')).toEqual([]);
     expect(urls('failed')).toHaveLength(1);
+    const cancelled = {
+      status: undefined,
+      error: { kind: 'cancelled', message: 'You cancelled the request.' },
+    } as const;
+    const id = history.add(historyEntry({ sentAt: 10, ...cancelled }), 100);
+    expect(history.list({ search: 'cancelled', limit: 10 })).toMatchObject([{ id, problem: 'cancelled' }]);
+    expect(urls('failed')).toHaveLength(1);
+    history.remove(id);
     const first = history.list({ limit: 4 });
     const rest = history.list({ limit: 4, before: first.at(-1)!.id });
     expect([...first, ...rest].map((entry) => entry.sentAt)).toEqual([9, 4, 3, 2, 1, 0]);

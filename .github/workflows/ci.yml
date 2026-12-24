@@ -28,23 +28,6 @@ jobs:
       - run: npm run typecheck
       - run: npm test
 
-  unit:
-    name: Unit tests on ${{ matrix.os }}
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [windows-latest, macos-latest]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: npm
-      - run: npm ci
-      - run: npm test
-
   e2e:
     name: End-to-end and security tests
     runs-on: ubuntu-latest
@@ -66,7 +49,7 @@ jobs:
           path: apps/desktop/test-results
 
   package:
-    name: Installer for ${{ matrix.name }}
+    name: Tests and installer for ${{ matrix.name }}
     strategy:
       fail-fast: false
       matrix:
@@ -88,6 +71,9 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
+      # The Linux run of these tests is in the "check" job.
+      - run: npm test
+        if: runner.os != 'Linux'
       - run: npm run package
 
       - name: Install the app (Linux)

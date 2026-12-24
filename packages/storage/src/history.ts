@@ -39,7 +39,8 @@ export interface HistorySummary {
   url: string;
   status: number | null;
   durationMs: number;
-  failed: boolean;
+  /** Why there is no complete response, if there is none. */
+  problem: 'cancelled' | 'failed' | null;
 }
 
 export interface HistoryDetail extends HistorySummary {
@@ -83,6 +84,8 @@ interface Row {
 }
 
 const SUMMARY = 'id, sent_at, method, url, status, duration_ms, error_json';
+
+const PROBLEM = `CASE json_extract(error_json, '$.kind') WHEN 'cancelled' THEN 'cancelled' ELSE 'failed' END`;
 
 export class HistoryStore {
   readonly #db: Db;
@@ -135,7 +138,7 @@ export class HistoryStore {
     const where: string[] = [];
     const values: (string | number)[] = [];
     for (const word of (options.search ?? '').split(/\s+/).filter(Boolean)) {
-      where.push(`(method || ' ' || url || ' ' || COALESCE(status, 'failed')) LIKE ? ESCAPE '\\'`);
+      where.push(`(method || ' ' || url || ' ' || COALESCE(status, ${PROBLEM})) LIKE ? ESCAPE '\\'`);
       values.push(`%${word.replace(/[\\%_]/g, '\\$&')}%`);
     }
     if (options.before) {
@@ -206,8 +209,12 @@ function toSummary(row: Row): HistorySummary {
     url: row.url,
     status: row.status,
     durationMs: row.duration_ms,
-    failed: row.error_json !== null,
+    problem: row.error_json ? problemOf(row.error_json) : null,
   };
+}
+
+function problemOf(errorJson: string): 'cancelled' | 'failed' {
+  return executionErrorSchema.parse(JSON.parse(errorJson)).kind === 'cancelled' ? 'cancelled' : 'failed';
 }
 
 function contextOf(id: string): string {
