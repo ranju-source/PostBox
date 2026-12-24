@@ -1,0 +1,38 @@
+{
+  "name": "postbox-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Postbox: a local-first desktop API client",
+  "type": "module",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "workspaces": [
+    "apps/*",
+    "packages/*",
+    "tools/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev -w @postbox/desktop",
+    "build": "npm run build -w @postbox/desktop",
+    "start": "npm run build && npm run start -w @postbox/desktop",
+    "lint": "eslint . --max-warnings=0 && prettier --check .",
+    "format": "prettier --write .",
+    "typecheck": "tsc -b",
+    "test": "vitest run",
+    "test:e2e": "npm run build && npm run e2e -w @postbox/desktop",
+    "test:packaged": "npm run e2e:packaged -w @postbox/desktop",
+    "test-server": "node tools/test-server/src/cli.ts",
+    "package": "npm run build && npm run package -w @postbox/desktop"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.5",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
+  }
+}

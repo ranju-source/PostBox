@@ -1,0 +1,46 @@
+appId: dev.postbox.desktop
+productName: Postbox
+artifactName: Postbox-${version}-${os}-${arch}.${ext}
+directories:
+  output: release
+  buildResources: build
+files:
+  - out/**
+  - build/icon.png
+  - '!**/node_modules/node-addon-api'
+  - '!**/node_modules/better-sqlite3/{deps,src,binding.gyp}'
+asarUnpack:
+  - '**/*.node'
+# better-sqlite3 comes with ready-made binaries that work in every Electron version.
+npmRebuild: false
+electronLanguages: [en, en-US]
+
+electronFuses:
+  runAsNode: false
+  enableNodeOptionsEnvironmentVariable: false
+  enableNodeCliInspectArguments: false
+  enableEmbeddedAsarIntegrityValidation: true
+  onlyLoadAppFromAsar: true
+  grantFileProtocolExtraPrivileges: false
+
+mac:
+  target: dmg
+  category: public.app-category.developer-tools
+  files: [out/**, '!**/node_modules/better-sqlite3/prebuilds/!(darwin-${arch}).node']
+  # Signed for this computer only. Apple silicon refuses to start an app without any signature.
+  identity: '-'
+  hardenedRuntime: false
+  notarize: false
+win:
+  target: nsis
+  files: [out/**, '!**/node_modules/better-sqlite3/prebuilds/!(win32-${arch}).node']
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+linux:
+  target: [AppImage, deb]
+  files: [out/**, '!**/node_modules/better-sqlite3/prebuilds/!(linux-${arch}).node']
+  executableName: postbox
+  syncDesktopName: true
+  category: Development
+  maintainer: Postbox contributors <noreply@postbox.invalid>

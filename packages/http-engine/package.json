@@ -1,0 +1,14 @@
+{
+  "name": "@postbox/http-engine",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "dependencies": {
+    "@postbox/core": "0.1.0",
+    "tough-cookie": "^6.1.1",
+    "undici": "^8.14.1"
+  }
+}
